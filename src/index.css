@@ -1,0 +1,45 @@
+/* 글꼴 세 개: 병음용, 한글용, 중국어용. 한 가족이라 섞어 써도 어울린다 */
+@import '@fontsource/noto-serif/500.css';
+@import '@fontsource/noto-serif-kr/500.css';
+@import '@fontsource/noto-serif-sc/500.css';
+
+/* 색 이름표: 여기 값만 바꾸면 화면 전체 색이 바뀐다 */
+:root {
+  --room: #0d3327; /* 불 꺼진 열람실 (배경 가장자리) */
+  --light: #1f5c49; /* 스탠드 불빛이 닿는 곳 (배경 가운데) */
+  --line: #3b7561; /* 표의 줄 */
+  --label: #dfebe5; /* 표 제목, 설명 글씨 */
+  --paper: #fafbf7; /* 단어 글씨, 비어 있는 뜻 칸 */
+  --brass: #dcb65c; /* 열린 뜻 칸, 스탠드의 황동색 */
+  --ink: #0d3327; /* 뜻 글씨 */
+  --shade: #072018; /* 그림자 */
+
+  color-scheme: dark;
+  color: var(--paper);
+  background: var(--room);
+  font-family: 'Noto Serif KR', serif;
+  font-weight: 500;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* 같은 한자도 한국과 중국의 글자 모양이 달라서, 중국어에는 중국 글꼴을 쓴다 */
+:lang(zh-CN) {
+  font-family: 'Noto Serif SC', serif;
+}
+
+/* 글자를 끌어서 선택했을 때도 같은 황동색으로 */
+::selection {
+  color: var(--ink);
+  background: var(--brass);
+}
