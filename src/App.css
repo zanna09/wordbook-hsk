@@ -1,65 +1,260 @@
+/* ---------- 메뉴 ---------- */
+:root {
+  --menu: 3.25rem; /* 메뉴 높이 */
+  scroll-padding-top: calc(var(--menu) + 1rem); /* 키보드로 옮겨 다닐 때 메뉴에 가려지지 않게 */
+}
+
+/* 아래로 내리면 제목은 지나가고 메뉴만 위에 붙어 있다 */
+.menu {
+  position: sticky;
+  top: 0;
+  z-index: 2; /* 듣기 버튼(1)보다 위에 */
+  padding-inline: clamp(1rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--line);
+  background: var(--room);
+}
+
+.menu-links {
+  display: flex;
+  gap: 1.75rem;
+  max-width: 66rem;
+  margin-inline: auto;
+}
+
+.menu a {
+  display: grid;
+  align-items: center;
+  min-height: var(--menu);
+  color: var(--label);
+  text-decoration: none;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.menu a:hover {
+  color: var(--paper);
+}
+
+/* 지금 보고 있는 화면에만 굵은 밑줄 */
+.menu a[aria-current='page'] {
+  color: var(--paper);
+  box-shadow: inset 0 -2px var(--brass);
+}
+
+.menu a:focus-visible {
+  border-radius: 4px;
+  outline: 3px solid var(--brass);
+  outline-offset: -3px; /* 메뉴 밖으로 잘려 나가지 않게 안쪽에 */
+}
+
 /* ---------- 화면 전체 ---------- */
 .wordbook {
-  /* 단어, 뜻, 예문 세 칸의 너비. 표 제목과 모든 줄이 같은 칸을 쓴다 */
-  --columns: 8.5rem minmax(0, 21rem) minmax(0, 1fr);
+  /* 단어, 뜻, 예문, 별 네 칸의 너비. 모든 줄이 같은 칸을 쓴다 */
+  --word: 9rem; /* 단어 칸에는 듣기 버튼도 들어간다 */
+  --columns: var(--word) minmax(0, 21rem) minmax(0, 1fr) auto;
   --gap: clamp(1rem, 3vw, 2.5rem);
-  --listen: 2.75rem; /* 듣기 버튼 크기 */
+  --word-size: 2.125rem; /* 한자 크기 */
+  --tool: 2.75rem; /* 체크 칸과 듣기 버튼의 크기 */
+  --answer: clamp(2.5rem, 5.2svh, 3.25rem); /* 뜻 칸의 가장 작은 높이 */
 
   display: grid;
   grid-template-columns: minmax(0, 66rem);
   justify-content: center;
-  align-content: center;
   gap: clamp(1rem, 3.5svh, 2.25rem);
-  min-height: 100svh;
-  padding: 2rem clamp(1rem, 4vw, 3rem);
-  /* 스탠드 불빛: 표가 놓인 가운데만 밝다 */
-  background: radial-gradient(60rem 38rem at 50% 58%, var(--light), var(--room));
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 2rem;
 }
 
-.wordbook-top {
+/* 시험 화면에는 메뉴가 없다 */
+.quiz-screen {
+  align-content: center;
+  min-height: 100svh;
+}
+
+/* ---------- 맨 위 제목 ---------- */
+/* 왼쪽은 제목, 오른쪽은 남은 날. 물음표를 누르면 그 아래에 설정과 사용법이 펼쳐진다 */
+.site-top {
+  display: grid;
+  grid-template:
+    'title help goal'
+    'guide guide guide' / auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  padding-block: 1.75rem 1rem;
+  /* 넓은 화면에서는 표와 똑같이 66rem 만 쓴다 */
+  padding-inline: max(clamp(1rem, 4vw, 3rem), (100% - 66rem) / 2);
+}
+
+.site-top .goal {
+  grid-area: goal;
+  font-size: 1.375rem;
+  line-height: 1.35;
+  color: var(--label);
+}
+
+/* 물음표는 작게 보이지만, 누르는 자리는 44px 로 넉넉하다 */
+.guide-button {
+  grid-area: help;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.25rem -0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--label);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guide-button:hover,
+.guide-button[aria-expanded='true'] {
+  color: var(--paper);
+}
+
+/* 물음표를 누르면 제목 아래에 펼쳐지는 설정과 사용법 */
+.guide {
+  grid-area: guide;
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+/* 물어보는 칸은 누른 버튼 바로 아래에 (사용법 밑으로 밀리지 않게) */
+.guide .ask-box {
+  order: 0;
+}
+
+.guide dl {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+/* 설정과 사용법은 똑같이 나뉜다: 왼쪽은 이름, 오른쪽은 내용 */
+.setting,
+.guide dl div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  column-gap: 1rem;
+}
+
+.setting {
+  align-items: center;
+}
+
+.setting-tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem 2rem;
+  gap: 0 1.5rem;
 }
 
-.wordbook-top h1,
-.wordbook-top p {
+.guide dd {
+  margin: 0;
+  color: var(--label);
+  word-break: keep-all;
+}
+
+.site-top h1,
+.site-top p {
   margin: 0;
   word-break: keep-all;
 }
 
-.wordbook-top h1 {
+.site-top h1 {
+  grid-area: title;
   font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
   font-weight: 500;
   line-height: 1.2;
 }
 
-.wordbook-top p {
+.site-top p {
   font-size: clamp(1rem, 0.9rem + 0.3vw, 1.125rem);
   text-wrap: balance;
 }
 
+.site-top .guide-button svg {
+  width: 1.25rem;
+}
+
+/* ---------- 메뉴 아래: 화면마다 다른 버튼과 설명 ---------- */
+.view-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+}
+
+/* ---------- 하루 개수 고르기 ---------- */
+/* 버튼 두 개를 한 덩어리처럼 붙인다 */
+.count-picker {
+  display: flex;
+}
+
+.count-picker button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.count-picker button:last-child {
+  margin-left: -1px; /* 가운데 선이 두 겹이 되지 않게 */
+  border-radius: 0 4px 4px 0;
+}
+
+/* 고른 개수와 가장 중요한 버튼은 짙은 초록으로 찬다. 갈색은 "외웠다"는 뜻이라 여기에는 쓰지 않는다 */
+.line-button.main-button,
+.count-picker button[aria-pressed='true'] {
+  border-color: var(--paper);
+  color: var(--ink);
+  background: var(--paper);
+}
+
 /* ---------- 며칠째인지, 지난 날로 오가기 ---------- */
 .day-nav {
-  display: grid;
-  justify-items: end;
-  gap: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
 }
 
 .day-buttons {
   display: flex;
   align-items: center;
+  margin-inline: -0.75rem; /* 누르는 자리는 넓게 두고, 화살표는 아래 글과 끝을 맞춘다 */
+}
+
+/* 여기까지 저장은 날짜 바로 아래에 작게 띄운다. 나타나도 화살표와 목록이 움직이지 않는다 */
+.day-now {
+  position: relative;
+}
+
+.day-now .quiet-button {
+  position: absolute;
+  top: calc(100% - 0.5rem);
+  left: 50%;
+  min-height: 1.75rem;
+  font-size: 0.875rem;
+  gap: 0.2rem;
+  translate: -50%;
 }
 
 .day-buttons strong {
-  min-width: 6rem; /* 숫자가 길어져도 버튼이 움직이지 않게 */
+  display: block;
+  min-width: 4.75rem; /* 숫자가 길어져도 화살표가 움직이지 않게 */
   font-size: 1.375rem;
   font-weight: 500;
   text-align: center;
 }
 
+.line-button,
+.count-picker button,
 .day-nav button {
   min-height: 2.75rem;
   padding: 0 1rem;
@@ -73,10 +268,16 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.line-button:hover,
+.count-picker button:hover,
 .day-nav button:hover:not(:disabled) {
   border-color: var(--paper);
 }
 
+.line-button:focus-visible,
+.guide-button:focus-visible,
+.choice:focus-visible,
+.count-picker button:focus-visible,
 .day-nav button:focus-visible {
   outline: 3px solid var(--brass);
   outline-offset: 3px;
@@ -87,42 +288,136 @@
   cursor: default;
 }
 
-/* 안내 글과 "돌아가기"는 높이가 같아서, 날을 옮겨도 표가 흔들리지 않는다 */
-.day-nav p,
-.day-nav .day-back {
-  min-height: 1.75rem;
+/* 이전 날, 다음 날 화살표. 테두리 없이 그림만 보인다 */
+.day-nav .day-arrow {
+  display: grid;
+  place-items: center;
+  width: var(--tool);
   padding: 0;
   border: 0;
   color: var(--label);
-  font-size: 1rem;
-  line-height: 1.75rem;
 }
 
-.day-nav .day-back {
+.day-nav .day-arrow:hover:enabled {
+  color: var(--paper);
+}
+
+/* ---------- 조용한 버튼: 테두리 없이 그림과 짧은 글만 ---------- */
+button.quiet-button {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  white-space: nowrap;
+  color: var(--label);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.quiet-button:hover {
+  color: var(--paper);
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
 
+.quiet-button:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 3px;
+}
+
+/* ---------- 외우기와 시험 버튼, 빈 목록 안내 ---------- */
+.start-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto; /* 오답노트에서도 같은 자리, 오른쪽 끝에 */
+}
+
+/* 연필 아이콘과 글을 나란히 */
+.quiz-start {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.empty {
+  margin: 0;
+  color: var(--label);
+  word-break: keep-all;
+}
+
+/* ---------- 한 번 더 물어보는 버튼 ---------- */
+/* 누르면 물어보는 칸이 열린다. 버튼 줄에서는 아랫줄 전체를 쓴다 */
+.ask-box {
+  display: grid;
+  order: 1;
+  flex-basis: 100%;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.ask-box h2,
+.ask-box p {
+  margin: 0;
+  word-break: keep-all;
+}
+
+.ask-box h2 {
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.ask-box p {
+  color: var(--label);
+}
+
+.ask-box .quiz-buttons {
+  margin-top: 0.75rem;
+}
+
+/* ---------- 얼마나 외웠는지 ---------- */
+/* 가는 선은 외운 만큼 갈색으로 차고, 숫자는 그 끝에 */
+.progress {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1rem;
+  color: var(--label);
+}
+
+.progress-line {
+  flex: 1;
+  height: 5px;
+  border-radius: 2px;
+  background: linear-gradient(var(--brass), var(--brass)) no-repeat left / calc(var(--done) * 100%) 100% var(--line);
+}
+
 /* ---------- 표 ---------- */
-.table-head,
+/* 한 줄의 맨 앞은 체크 칸, 나머지는 내용 */
+.word-card {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.75rem;
+}
+
+/* 내용은 다시 단어, 뜻, 예문, 별 칸으로 나뉜다 */
 .row {
   display: grid;
   grid-template-columns: var(--columns);
   column-gap: var(--gap);
 }
 
-.table-head {
-  padding: 0 calc(var(--listen) + 0.75rem) 0.6rem 0;
-  color: var(--label);
-  font-size: 1rem;
-}
-
-/* 한 줄: 누르면 열리는 부분과 듣기 버튼 */
 .word-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--listen); /* 버튼이 늦게 나와도 줄이 흔들리지 않게 */
-  align-items: center;
-  column-gap: 0.75rem;
   border-top: 1px solid var(--line);
   transition: opacity 0.3s ease-out;
 }
@@ -131,9 +426,16 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* 버튼은 제자리에 있고, 안쪽 내용(.row)만 떠오른다.
+/* 바로 위에 외운 만큼 차는 선이 있으면, 첫 줄의 선은 겹치니까 뺀다 */
+.progress ~ .table .word-card:first-child {
+  border-top: 0;
+}
+
+/* 버튼은 제자리에 있고, 안쪽 내용만 떠오른다.
    버튼까지 움직이면 마우스가 가장자리에서 벗어나 덜컹거린다 */
 .word-button,
+.example-button,
+.check,
 .listen {
   padding: 0;
   border: 0;
@@ -146,40 +448,65 @@
   -webkit-tap-highlight-color: transparent; /* 누를 때 번쩍이는 회색 네모 없애기 */
 }
 
-.word-button {
-  grid-column: 1;
+/* 한 줄 안의 버튼 두 개: 단어와 뜻 칸은 뜻을, 예문 자리는 예문을 연다 */
+.word-button,
+.example-button {
+  display: grid;
+  align-items: center;
+  min-height: clamp(3.5rem, 7.2svh, 4.5rem);
   text-align: left;
 }
 
+.word-button {
+  grid-area: 1 / 1 / auto / span 2;
+  grid-template-columns: subgrid; /* 바깥 줄의 단어, 뜻 칸 너비를 그대로 쓴다 */
+}
+
+.example-button {
+  grid-area: 1 / 3;
+}
+
+/* 예문이 없는 단어는 뜻 칸이 예문 자리까지 쓴다 */
+.row:not(:has(.example-button)) .word-button {
+  grid-column: 1 / span 3;
+}
+
+.row:not(:has(.example-button)) .answer {
+  grid-column: 2 / -1;
+}
+
 .word-button:focus-visible,
+.example-button:focus-visible,
+.check:focus-visible,
 .listen:focus-visible {
   outline: 3px solid var(--brass);
   outline-offset: 3px;
 }
 
-.row {
-  align-items: center;
-  min-height: clamp(3.5rem, 7.2svh, 4.5rem);
+/* 한자가 주인공이라 화면에서 가장 크게 */
+.word {
+  font-size: var(--word-size);
+  line-height: 1.2;
+  letter-spacing: 0.02em;
   transition: transform 0.3s ease-out;
 }
 
-/* 한자가 주인공이라 화면에서 가장 크게 */
-.word {
-  font-size: 2.125rem;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-}
-
-/* ---------- 듣기 버튼 ---------- */
+/* ---------- 체크 칸과 듣기 버튼 ---------- */
+.check,
 .listen {
   display: grid;
   place-items: center;
-  width: var(--listen);
-  height: var(--listen);
+  width: var(--tool);
+  height: var(--tool);
   color: var(--label);
 }
 
-.listen svg {
+.guide-button svg,
+.check svg,
+.listen svg,
+.day-arrow svg,
+.quiet-button svg,
+.quiz-start svg {
   width: 1.5rem;
   fill: none;
   stroke: currentColor;
@@ -188,22 +515,97 @@
   stroke-linejoin: round;
 }
 
+.quiet-button svg {
+  width: 1.125rem;
+  flex: none;
+}
+
+.day-now .quiet-button svg {
+  width: 0.875rem;
+}
+
 .listen:hover,
 .listen:active {
   color: var(--brass);
 }
 
+/* 듣기 버튼은 단어 바로 뒤에 얹는다. 버튼이 늦게 나와도 줄이 흔들리지 않는다.
+   한 글자 단어도 두 글자 자리에 맞춰서 버튼이 세로로 나란하다 */
+.listen {
+  position: relative;
+  z-index: 1; /* 단어가 떠올라도 듣기 버튼이 위에 있어야 눌린다 */
+  grid-area: 1 / 1;
+  place-self: center start;
+  margin-left: calc(max(2, var(--letters)) * var(--word-size) * 1.02); /* 1.02: 글자 사이 간격까지 */
+}
+
+/* 즐겨찾기 별은 줄의 오른쪽 끝에. 눌러 두면 갈색으로 찬다 */
+.star {
+  width: var(--tool);
+  height: var(--tool);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  font-family: var(--sans);
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--faded);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.row .star {
+  z-index: 1;
+  grid-area: 1 / -2;
+  align-self: center;
+  margin-right: -0.75rem; /* 누르는 자리는 넓게 두고, 별은 줄 끝에 맞춘다 */
+}
+
+.star:hover {
+  color: var(--paper);
+}
+
+.star[aria-pressed='true'] {
+  color: var(--brass);
+}
+
+.star:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 3px;
+}
+
+.check {
+  margin-left: -0.75rem; /* 누르는 자리는 넓게 두고, 네모는 제목과 왼쪽 끝을 맞춘다 */
+}
+
+.check:hover {
+  color: var(--paper);
+}
+
+/* 외운 단어(aria-pressed="true")는 빈칸이 갈색으로 찬다 */
+.check[aria-pressed='true'] rect {
+  fill: var(--brass);
+  stroke: var(--brass);
+}
+
+.check[aria-pressed='true'] path {
+  stroke: var(--ink);
+  stroke-width: 2.2;
+}
+
 /* ---------- 스르륵 나타나는 뜻 ---------- */
 .answer {
+  position: relative;
   display: flex;
   align-items: center;
-  min-height: clamp(2.5rem, 5.2svh, 3.25rem); /* 뜻이 길면 칸이 아래로 늘어난다 */
+  min-height: var(--answer); /* 열었을 때 뜻이 길면 칸이 아래로 늘어난다 */
   padding: 0.4rem 1.1rem;
   border-radius: 4px;
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 0 2px 6px var(--shade);
-  transition: background-color 0.35s ease-out;
+  color: var(--paper);
+  background: var(--blank);
+  transition: background-color 0.35s ease-out, transform 0.3s ease-out;
 }
 
 /* 발음과 뜻은 나란히, 자리가 모자라면 두 줄로 */
@@ -237,26 +639,466 @@
   word-break: normal;
 }
 
+/* 예문이 닫혀 있을 때 같은 자리에 보이는 글 */
+.tip-label {
+  justify-self: start;
+  color: var(--label);
+  font-size: 0.875rem; /* 누르기 전에는 작게. 누르면 나오는 예문은 .example 과 .tip 의 크기 */
+}
+
+.tip,
+.tip-label {
+  grid-area: 1 / 1; /* 둘을 같은 자리에 겹친다 */
+}
+
 .meaning,
 .tip {
   opacity: 0; /* 처음에는 투명하다 */
-  transition: opacity 0.35s ease-out;
+}
+
+.meaning,
+.tip,
+.tip-label {
+  transition: opacity 0.35s ease-out, transform 0.3s ease-out;
+}
+
+/* 닫혀 있을 때는 뜻이 자리를 차지하지 않는다. 그래서 빈칸의 크기가 모두 같고, 뜻의 길이도 비치지 않는다 */
+.word-button[aria-expanded='false'] .meaning {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  padding: inherit;
+  overflow: hidden;
 }
 
 /* 스위치가 켜지면(aria-expanded="true") 빈칸이 물들고 글씨가 나타난다 */
 .word-button[aria-expanded='true'] .answer {
-  background: var(--brass);
+  background: var(--open);
 }
 
-.word-button[aria-expanded='true'] :is(.meaning, .tip) {
+/* 아직 안 연 칸에는 "뜻 보기"만 가운데에 */
+.word-button[aria-expanded='false'] .answer {
+  justify-content: center;
+}
+
+.word-button[aria-expanded='false'] .answer::after {
+  content: '뜻 보기';
+  position: absolute;
+  font-size: 0.875rem;
+  color: var(--label);
+}
+
+.word-button[aria-expanded='true'] .meaning,
+.example-button[aria-expanded='true'] .tip {
   opacity: 1;
+}
+
+.example-button[aria-expanded='true'] .tip-label {
+  opacity: 0;
+}
+
+/* 외운 줄은 흐리게, 빈칸은 테두리만. 아직 못 외운 단어가 먼저 눈에 들어온다 */
+.is-done .word {
+  color: var(--faded);
+}
+
+.is-done .word-button[aria-expanded='false'] .answer {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* ---------- 한 단어씩 외우기 ---------- */
+.study {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 36rem;
+  justify-self: center;
+}
+
+.study p {
+  margin: 0;
+  word-break: keep-all;
+}
+
+.study-card {
+  display: grid;
+  gap: 1.25rem;
+  padding-top: 1.5rem;
+  text-align: center;
+}
+
+/* 단어는 한가운데, 듣기 버튼은 그 오른쪽 */
+.study-word {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.study-word h1 {
+  grid-column: 2;
+  margin: 0;
+  font-size: clamp(4.5rem, 3.5rem + 4vw, 6rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.study-word .listen {
+  grid-area: 1 / 3;
+  place-self: center start;
+  margin: 0 0 0 0.25rem;
+}
+
+/* 눌러서 확인하는 칸: 왼쪽은 두 줄을 차지하는 큰 칸, 오른쪽은 한 줄씩 작은 칸 두 개
+   닫혀 있을 때와 열렸을 때의 높이가 같아서 아래 버튼이 움직이지 않는다 */
+.peek-pair {
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: 0.5rem;
+  min-height: 6.5rem;
+}
+
+.peek-example {
+  min-height: 6rem;
+}
+
+/* 하나라도 열면 두 줄이 가로로 넓어진다 */
+.peek-pair > * {
+  grid-column: 1 / -1;
+}
+
+.is-closed > .peek {
+  grid-column: 2;
+}
+
+.is-closed > .peek-big {
+  grid-area: 1 / 1 / span 2;
+}
+
+.is-closed > .peek-big:only-child {
+  grid-column: 1 / -1; /* 전체 보기에서는 큰 칸 하나뿐이다 */
+}
+
+.peek {
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 1.125rem;
+  color: var(--paper);
+  background: var(--blank);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.peek:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 3px;
+}
+
+/* 예문은 단어보다 덜 중요해서 테두리만 */
+.peek-example .peek {
+  font-size: 1rem;
+  color: var(--label);
+  background: none;
+}
+
+.peek-answer {
+  display: grid;
+  place-items: center;
+  padding: 0.25rem 1.25rem;
+  border-radius: 4px;
+  font-size: 1.375rem;
+  line-height: 1.35;
+  word-break: keep-all;
+  color: var(--paper);
+  background: var(--open);
+  transition: background-color 0.35s ease-out, color 0.35s ease-out;
+
+  @starting-style {
+    color: transparent;
+    background: var(--blank); /* 빈칸에서 황토색으로 물든다 */
+  }
+}
+
+.peek-answer .pinyin {
+  font-size: 1.625rem;
+}
+
+.peek-example .peek-answer {
+  padding: 0;
+  font-size: 1rem;
+  color: var(--label);
+  background: none;
+
+  @starting-style {
+    color: transparent;
+    background: none;
+  }
+}
+
+.peek-example .example {
+  font-size: 1.375rem;
+  transition: color 0.35s ease-out;
+
+  @starting-style {
+    color: transparent;
+  }
+}
+
+/* 둘 다 열면 한 칸으로 붙는다. 위아래 글은 서로 가까이 */
+.peek-pair.is-open {
+  gap: 0;
+  border-radius: 4px;
+}
+
+.is-open .peek-answer:first-child {
+  padding-top: 0.75rem;
+  border-radius: 4px 4px 0 0;
+}
+
+.is-open .peek-answer:last-child {
+  padding-bottom: 0.75rem;
+  border-radius: 0 0 4px 4px;
+}
+
+.study-card {
+  outline: none; /* 누르는 것이 아니라서 테두리를 그리지 않는다 */
+}
+
+.study-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.study-buttons .line-button {
+  min-height: 3.5rem;
+  font-size: 1.125rem;
+}
+
+.study-buttons.is-hidden {
+  visibility: hidden;
+}
+
+/* 맨 아래의 보기 방식. 메뉴처럼 고른 쪽에만 밑줄 */
+.study-view {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.study-view button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--label);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.study-view button[aria-pressed='true'] {
+  color: var(--paper);
+  text-decoration: underline 2px;
+  text-underline-offset: 0.5em;
+}
+
+.study-view button:hover {
+  color: var(--paper);
+}
+
+.study-view button:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 3px;
+}
+
+/* ---------- 시험 ---------- */
+.quiz {
+  display: grid;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 44rem;
+  justify-self: center;
+}
+
+.quiz h1,
+.quiz p {
+  margin: 0;
+  word-break: keep-all;
+}
+
+.quiz h1 {
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.3;
+  outline: none; /* 누르는 것이 아니라서 테두리를 그리지 않는다 */
+}
+
+.quiz-top {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.question {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-height: 5.25rem; /* 문제 종류가 바뀌어도 보기가 움직이지 않게 */
+}
+
+.ask-word {
+  font-size: 4rem;
+  line-height: 1.2;
+}
+
+/* 보기는 단어장의 뜻 칸과 같은 색이다 */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.choice {
+  min-height: 4rem;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 1.125rem;
+  text-align: left;
+  word-break: keep-all;
+  color: var(--paper);
+  background: var(--blank);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.choice-word {
+  font-size: 1.75rem;
+}
+
+.choice:hover:enabled {
+  background: var(--blank-hover);
+}
+
+.choice:disabled {
+  cursor: default;
+}
+
+/* 고른 뒤: 정답은 짙은 초록으로 차고(journal.css), 잘못 고른 것은 점선 테두리에 줄이 그어진다 */
+.choice[data-mark='wrong'],
+.choice[data-mark='other'] {
+  color: var(--label);
+  background: none;
+}
+
+.choice[data-mark='wrong'] {
+  border: 2px dashed var(--paper);
+  text-decoration: line-through;
+}
+
+/* 어떤 단어로 시험 볼지 고르는 칸: 이름 아래에 문제 수 */
+.pick {
+  display: grid;
+  align-content: center;
+  gap: 0.125rem;
+  min-height: 6.5rem;
+}
+
+.pick-name {
+  font-size: 1.375rem;
+}
+
+.pick:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 3px;
+}
+
+.pick:disabled {
+  border-color: var(--line);
+  color: var(--label);
+  background: none;
+}
+
+/* 정답 풀이와 다음 버튼 */
+.quiz-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem 1.5rem;
+}
+
+.explain {
+  min-height: 6.5rem; /* 고르기 전에도 자리를 비워 둬서 보기가 움직이지 않게 */
+}
+
+/* 중국어는 띄어쓰기가 없어서 아무 데서나 줄을 바꿀 수 있어야 한다 */
+.quiz p.example {
+  margin-top: 0.5rem;
+  word-break: normal;
+}
+
+.example-meaning {
+  color: var(--label);
+}
+
+.verdict,
+.wrong-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.9rem;
+}
+
+.wrong-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wrong-list li {
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.wrong-list li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.quiz-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 /* ---------- 마우스를 올렸을 때 ---------- */
 @media (hover: hover) {
   /* 그 줄은 살짝 떠오르고 */
-  .word-card:hover .row {
-    transform: translateY(-4px);
+  .word-card:hover :is(.word, .answer, .tip, .tip-label) {
+    transform: translateY(-1px);
+  }
+
+  .example-button:hover .tip-label {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .peek:hover {
+    background: var(--blank-hover);
+  }
+
+  .peek-example .peek:hover {
+    border-color: var(--paper);
+    background: none;
   }
 
   /* 나머지는 어두워져서 한 단어에 집중하게 한다 */
@@ -268,53 +1110,73 @@
 /* ---------- 좁은 화면: 예문은 단어 아랫줄로 ---------- */
 @media (max-width: 58rem) {
   .wordbook {
-    --columns: clamp(6rem, 24vw, 10rem) minmax(0, 1fr); /* 뜻 칸을 더 넓게 */
-    align-content: start;
-  }
-
-  .day-nav {
-    justify-items: start;
-  }
-
-  .table-head {
-    padding-right: calc(var(--listen) + 0.25rem);
-  }
-
-  .table-head span:last-child {
-    display: none;
+    --word-size: clamp(1.75rem, 1.5rem + 1.5vw, 2.125rem);
+    --word: clamp(8.5rem, 24vw, 10rem);
+    --columns: var(--word) minmax(0, 1fr); /* 뜻 칸을 더 넓게 */
   }
 
   .word-card {
-    column-gap: 0.25rem;
+    column-gap: 0.5rem;
   }
 
-  .row {
-    row-gap: 0.5rem;
-    padding-block: 0.6rem;
+  .word-button {
+    align-items: start; /* 뜻이 두 줄이 되어도 단어와 버튼은 첫 줄에 */
+    min-height: 0;
+    padding-block: 0.6rem 0.2rem;
+  }
+
+  .example-button {
+    grid-area: 2 / 1 / auto / -1;
+    min-height: 2.75rem;
+    padding-right: 2.5rem; /* 별이 들어갈 자리 */
+  }
+
+  /* 별은 예문 줄의 오른쪽 끝에. 뜻 칸이 좁아지지 않는다 */
+  .row .star {
+    grid-area: 2 / -2;
+    place-self: start end;
+  }
+
+  /* 예문이 없는 단어는 한 줄이라, 별이 뜻 칸 옆에 선다 */
+  .row:not(:has(.example-button)) {
+    grid-template-columns: var(--word) minmax(0, 1fr) auto;
+  }
+
+  .row:not(:has(.example-button)) .word-button {
+    grid-column: 1 / span 2;
+    padding-bottom: 0.6rem;
+  }
+
+  .row:not(:has(.example-button)) .star {
+    grid-row: 1;
+    margin-top: calc(0.6rem + (var(--answer) - var(--tool)) / 2);
+    margin-left: -0.75rem;
   }
 
   .word {
-    font-size: clamp(1.75rem, 1.5rem + 1.5vw, 2.125rem);
+    line-height: var(--answer);
   }
 
   .answer {
     padding-inline: 0.8rem;
   }
 
-  /* 듣기 버튼은 예문 옆이 아니라 단어 옆에 */
+  /* 체크 칸과 듣기 버튼은 예문 옆이 아니라 단어 옆에. 단어와 가운데 높이를 맞춘다 */
+  .check,
   .listen {
     align-self: start;
-    margin-top: 0.75rem;
+    margin-top: calc(0.6rem + (var(--answer) - var(--tool)) / 2);
   }
 
   /* 닫혀 있을 때는 빈 줄이 생기지 않게 자리도 없앤다 */
-  .tip {
+  .tip,
+  .example-button[aria-expanded='true'] .tip-label {
     display: none;
-    grid-column: 1 / -1;
   }
 
-  .word-button[aria-expanded='true'] .tip {
+  .example-button[aria-expanded='true'] .tip {
     display: grid;
+    padding-block: 0.3rem 0.6rem;
 
     @starting-style {
       opacity: 0; /* 자리가 막 생겼을 때도 투명한 데서 시작 */
@@ -322,17 +1184,180 @@
   }
 }
 
+/* ---------- 좁은 화면: 날짜 줄 오른쪽 끝에 시험, 그 아랫줄에 넓은 외우기 ---------- */
+@media (max-width: 36rem) {
+  /* 윗줄은 날짜와 시험, 아랫줄은 외우기 */
+  .view-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.25rem 0.5rem; /* 줄 사이에 "여기까지 저장"이 들어갈 자리 */
+  }
+
+  .start-buttons {
+    display: contents; /* 묶음을 풀어서 버튼 두 개를 다른 줄에 놓는다 */
+  }
+
+  .day-nav {
+    grid-area: 1 / 1;
+  }
+
+  .quiz-start {
+    grid-area: 1 / 2;
+  }
+
+  .study-start {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .view-top > .ask-box {
+    grid-area: 3 / 1 / auto / -1;
+  }
+
+  /* 오답노트에는 날짜가 없어서 한 줄에: 넓은 외우기와 시험 */
+  .start-buttons:first-child :is(.study-start, .quiz-start) {
+    grid-row: 1;
+  }
+
+  .start-buttons:first-child .study-start {
+    grid-column-end: 2;
+  }
+
+  .day-nav {
+    column-gap: 0.75rem;
+  }
+
+  .day-buttons strong {
+    min-width: 4.25rem;
+  }
+
+  button.quiet-button {
+    gap: 0.25rem;
+  }
+}
+
+/* ---------- 휴대폰: 사이를 좁혀서 뜻 칸을 넓힌다 ---------- */
+@media (max-width: 30rem) {
+  .wordbook {
+    --gap: 0.75rem;
+  }
+
+  .answer {
+    padding-inline: 0.6rem;
+  }
+
+  .site-top h1 {
+    font-size: 1.5rem;
+  }
+
+  .site-top {
+    column-gap: 0.25rem;
+  }
+
+  .guide dl div {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+
+  /* 기록 버튼 세 개가 한 줄에 들어가게 */
+  .setting {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+
+  .setting-tools {
+    column-gap: 0.5rem;
+  }
+
+  .choices {
+    grid-template-columns: minmax(0, 1fr); /* 보기를 한 줄에 하나씩 */
+  }
+
+  .choice {
+    min-height: 3.25rem;
+  }
+
+  .quiz-result {
+    grid-template-columns: minmax(0, 1fr); /* 다음 버튼은 풀이 아래에, 엄지로 누르기 쉽게 넓게 */
+  }
+}
+
 /* 움직임 줄이기를 켠 사람에게는 떠오르지 않고 바로 바뀐다 */
 @media (prefers-reduced-motion: reduce) {
   .word-card,
-  .row,
+  .word,
   .answer,
   .meaning,
-  .tip {
+  .tip,
+  .tip-label,
+  .peek-answer,
+  .peek-example .example {
     transition: none;
   }
 
-  .word-card:hover .row {
+  .word-card:hover :is(.word, .answer, .tip, .tip-label) {
     transform: none;
+  }
+}
+
+.sound-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  align-self: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--faded);
+  cursor: pointer;
+}
+
+.menu .sound-button {
+  margin-left: auto;
+}
+
+.sound-button[aria-pressed='true'],
+.progress [role='status'] {
+  color: var(--brass);
+}
+
+.sound-button:hover,
+.sound-button:focus-visible {
+  background: var(--line);
+}
+
+.sound-button svg {
+  width: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.progress {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-line {
+    transition: background-size 360ms ease-out;
+  }
+
+  .choice[data-mark='right'] {
+    animation: correct 350ms ease-out;
+  }
+
+  @keyframes correct {
+    from { box-shadow: 0 0 0 2px var(--paper); }
+    to { box-shadow: 0 0 0 8px transparent; }
+  }
+}
+
+@media (max-width: 25rem) {
+  .menu-links, .quiz-top, .quiz-top .progress {
+    gap: 0.5rem;
   }
 }

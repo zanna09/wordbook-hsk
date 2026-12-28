@@ -1,0 +1,495 @@
+/* 무지 톤: 바랜 종이, 가는 선, 작은 모서리. 그림자와 번지는 색은 쓰지 않는다
+   자리와 크기는 App.css, 색은 index.css, 이 파일은 그 위에 얹는 톤과 새 화면들이다 */
+
+/* ---------- 글꼴 역할: 외울 것만 명조로. 나머지는 모두 고딕이다 ---------- */
+.site-top h1,
+.meaning,
+.tip,
+.peek-answer,
+.choice:not(.pick),
+.ask-meaning,
+.explain,
+.wrong-list,
+.compare article {
+  font-family: var(--serif);
+}
+
+/* ---------- 맨 위 제목 ---------- */
+.site-top h1 {
+  font-size: clamp(1.35rem, 3vw, 2rem);
+}
+
+.site-top h1::before {
+  content: '学';
+  display: inline-block;
+  margin-right: 0.55em;
+  padding: 0.2em 0.3em;
+  border-radius: 4px;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 0.84em;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.site-top .goal {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.site-top .scope-note {
+  font-size: 0.9rem;
+  color: var(--label);
+}
+
+/* ---------- 메뉴 ---------- */
+.menu-links {
+  column-gap: clamp(0.5rem, 2.5vw, 1.75rem);
+}
+
+.menu a[aria-current='page'] {
+  box-shadow: inset 0 -2px var(--paper);
+}
+
+.menu .theme-button + .sound-button {
+  margin-left: -0.5rem;
+}
+
+.wordbook {
+  gap: 1.35rem;
+}
+
+/* 오늘의 현황 */
+.overview {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+  min-height: 8rem;
+  padding: 1.1rem clamp(1rem, 2.5vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--light);
+}
+
+.overview > div {
+  display: grid;
+  gap: 0.35rem;
+  width: min(55%, 30rem);
+}
+
+.overview small {
+  font-size: 0.875rem;
+  white-space: nowrap;
+  color: var(--label);
+}
+
+/* 외운 만큼 차는 선은 가늘게 */
+.progress-line {
+  height: 3px;
+}
+
+/* ---------- 종이: 단어 목록, 암기 카드, 시험지 ---------- */
+.table,
+.study-card,
+.quiz {
+  padding-inline: clamp(0.8rem, 2.5vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--light);
+}
+
+.word-card:first-child {
+  border-top: 0;
+}
+
+.word-card:last-child {
+  border-bottom: 0;
+}
+
+/* 단어가 천 개가 넘어도 느려지지 않게, 화면 밖의 줄은 나중에 그린다 */
+.table .word-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 60px;
+}
+
+.study-card,
+.quiz {
+  padding-block: 2rem;
+}
+
+/* 고리로 묶는 종이 단어 카드처럼, 암기 카드 위쪽에 구멍 하나 */
+.study-card {
+  position: relative;
+  padding-top: 3rem;
+}
+
+.study-card::before {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--line), var(--faded) 45%);
+  border-radius: 50%;
+  background: var(--room);
+  translate: -50%;
+}
+
+.study-word {
+  grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+  padding-block: 1rem;
+}
+
+.study-word h1 {
+  font-size: clamp(2.5rem, 13vw, 5rem);
+  overflow-wrap: anywhere;
+}
+
+.meaning,
+.quiz,
+.peek-answer {
+  overflow-wrap: anywhere;
+}
+
+.line-button.main-button {
+  padding-inline: 1.6rem;
+}
+
+.line-button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.line-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 맞힌 보기는 짙은 초록으로 찬다 */
+.choice[data-mark='right'] {
+  border-color: var(--paper);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* 다 외웠을 때와 시험이 끝났을 때 */
+.finished {
+  text-align: center;
+}
+
+.finished .quiz-buttons {
+  justify-content: center;
+}
+
+.finished::before {
+  content: '✦　✧　✦';
+  display: block;
+  font-size: 1.25rem;
+  text-align: center;
+  color: var(--brass);
+}
+
+/* ---------- 앞뒤 단어로 넘기기. 날짜 화살표와 같은 모양이다 ---------- */
+.study-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: -0.5rem;
+  color: var(--label);
+}
+
+.study-nav span {
+  min-width: 4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.study-nav button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--label);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.study-nav button:hover:enabled {
+  color: var(--paper);
+}
+
+.study-nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.study-nav svg {
+  width: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- 단어 찾기, 시험 유형 ---------- */
+.library,
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.library input {
+  flex: 1;
+  min-width: 10rem;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  color: var(--paper);
+  background: var(--light);
+}
+
+/* ---------- 학습 기록, 헷갈리는 단어 비교 ---------- */
+.insights {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  word-break: keep-all;
+  color: var(--label);
+}
+
+.insights summary {
+  cursor: pointer;
+}
+
+.insights h3 {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.insights select {
+  min-height: 2.75rem;
+  margin-block: 0.75rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  color: var(--paper);
+  background: var(--light);
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 0.3rem;
+}
+
+.calendar span {
+  padding: 0.4rem 0;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  text-align: center;
+  background: var(--blank);
+}
+
+.calendar [data-active='true'] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.7rem;
+}
+
+.compare article {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--light);
+}
+
+.compare p {
+  margin: 0.4rem 0;
+}
+
+.compare p:lang(zh-CN) {
+  font-size: 1.2rem;
+}
+
+/* 예문 빈칸 시험의 문장 */
+.sentence {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  line-height: 1.7;
+  word-break: normal;
+}
+
+/* ---------- 1~4급 단어를 섞을지 고르는 스위치 ---------- */
+.scope-toggle {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--paper);
+  background: transparent;
+  cursor: pointer;
+}
+
+.scope-toggle > span {
+  width: 2.8rem;
+  height: 1.55rem;
+  padding: 0.2rem;
+  border-radius: 1rem;
+  background: var(--faded);
+}
+
+.scope-toggle > span::after {
+  content: '';
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--light);
+}
+
+.scope-toggle[aria-checked='true'] > span {
+  background: var(--paper);
+}
+
+.scope-toggle[aria-checked='true'] > span::after {
+  transform: translateX(1.25rem);
+}
+
+/* ---------- 움직임: 0.3초 안팎 ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .study-card {
+    animation: arrive 0.26s ease-out;
+  }
+
+  .finished::before {
+    animation: sparkle 0.35s ease-out;
+  }
+
+  .check[aria-pressed='true'] svg {
+    animation: pop 0.35s ease-out;
+  }
+
+  .scope-toggle > span::after {
+    transition: transform 0.2s;
+  }
+
+  @keyframes arrive {
+    from { opacity: 0.4; transform: translateY(8px); }
+  }
+
+  @keyframes sparkle {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+
+  @keyframes pop {
+    45% { transform: scale(1.24); }
+  }
+}
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 48rem) {
+  .calendar {
+    grid-template-columns: repeat(7, 1fr);
+  }
+
+  .menu-links {
+    gap: clamp(0.4rem, 3vw, 1rem);
+    font-size: clamp(0.8rem, 3.7vw, 1rem);
+  }
+
+  .insights {
+    font-size: 0.83rem;
+  }
+
+  .library input {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 42rem) {
+  .overview {
+    min-height: 0;
+  }
+
+  .overview > div {
+    width: 62%;
+  }
+
+  .site-top {
+    padding-block: 1rem 0.4rem;
+  }
+
+  .wordbook {
+    gap: 1rem;
+  }
+
+  .quiz {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 26rem) {
+  .wordbook {
+    --word: 7.25rem;
+  }
+
+  /* 네 글자 단어는 조금 작게. 듣기 버튼이 뜻 칸을 덮지 않는다 */
+  .is-long {
+    --word-size: 1.25rem;
+  }
+
+  .menu-links {
+    gap: 0.4rem;
+    font-size: 0.8rem;
+  }
+
+  .menu .sound-button {
+    flex-shrink: 1;
+    width: 2.25rem;
+  }
+
+  .menu .theme-button + .sound-button {
+    margin-left: 0;
+  }
+
+  .table {
+    padding-inline: 0.55rem;
+  }
+
+  .meaning,
+  .meaning .pinyin {
+    font-size: 1rem;
+  }
+
+  .overview small {
+    font-size: 0.8rem;
+  }
+
+  .quiz {
+    padding-block: 1.25rem;
+  }
+
+  .study-card {
+    padding-block: 2.5rem 1.25rem;
+  }
+}

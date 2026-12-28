@@ -1,26 +1,238 @@
+import { coinCount, progress, EARNED, SHELF, PIN, DISPLAY, CREDIT, WISH } from './toys.js'
+import { reward } from './feedback.js'
 import { useEffect, useState } from 'react'
+import AskBox from './AskBox.jsx'
+import CountPicker from './CountPicker.jsx'
 import DayNav from './DayNav.jsx'
+import Goal from './Goal.jsx'
+import Guide from './Guide.jsx'
+import Menu from './Menu.jsx'
+import ProgressLine from './ProgressLine.jsx'
+import Quiz from './Quiz.jsx'
+import QuizPick from './QuizPick.jsx'
+import RecordTools from './RecordTools.jsx'
+import Study from './Study.jsx'
 import WordCard from './WordCard.jsx'
-import { checkToday, wordsOf } from './days.js'
+import {
+  checkToday,
+  dateText,
+  chooseCount,
+  hasNewWords,
+  jumpTo,
+  openedWords,
+  restart,
+  wordsOf,
+} from './days.js'
 import { findVoice } from './listen.js'
+import { ACTIVITY, FAVORITES, MEMORIZED, ROUND, WRONG, readList, saveList } from './lists.js'
+import { eligible, shuffle } from './quiz.js'
+import { applyRecord } from './record.js'
+import { REVIEW_SIZE, dueWords, readReview, saveReview, schedule } from './review.js'
+import { usePage } from './usePage.js'
+import { includeLower, readScope, selectScope, words } from './words.js'
+import Overview from './Overview.jsx'
 import './App.css'
+import './journal.css'
+import './arcade.css'
 
-// 첫 화면: 그날의 단어 10개를 하나씩 꺼내 줄로 만들고, 스티커(props)를 붙인다
+import { findWords } from './search.js'
+import { Compare, Library, Insights } from './Library.jsx'
+
+// 첫 화면: 그날의 단어를 하나씩 꺼내 줄로 만들고, 스티커(props)를 붙인다
 function App() {
-  // 스위치(useState) 세 개: today 는 오늘이 며칠째인지, day 는 지금 보고 있는 날,
-  // canListen 은 중국어 목소리가 있어서 들을 수 있는지
-  const [today, setToday] = useState(checkToday)
+  // 스위치(useState) 여섯 개: counts 는 날마다 몇 개였는지 적은 목록, day 는 지금 보고 있는 날,
+  // canListen 은 중국어 목소리가 있어서 들을 수 있는지, memorized 는 외운 단어 목록,
+  // wrong 은 시험에서 틀린 단어 목록, session 은 마지막으로 시작한 외우기나 시험(아직 없으면 null)
+  const [query, setQuery] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [favorites, setFavorites] = useState(() => readList(FAVORITES))
+  function toggleFavorite(word) {
+    const next = favorites.includes(word) ? favorites.filter(w => w !== word) : [...favorites, word]
+    setFavorites(next)
+    saveList(FAVORITES, next)
+  }
+  const [dates, setDates] = useState(() => readList(ACTIVITY))
+  const [counts, setCounts] = useState(checkToday)
+  const today = counts.length // 목록의 길이가 곧 며칠째인지다
   const [day, setDay] = useState(today)
   const [canListen, setCanListen] = useState(() => findVoice() !== null)
+  const [memorized, setMemorized] = useState(() => readList(MEMORIZED))
+  const [earned, setEarned] = useState(() => progress(memorized, words))
+  const [bonus, setBonus] = useState(null)
+  function updateCoins(next, dueWord) {
+    const total = progress([...memorized, ...next], words, dueWord)
+    const gain = coinCount(total) - coinCount(earned)
+    if (gain > 0) setBonus({ gain })
+    setEarned(total)
+  }
+  useEffect(() => {
+    if (!bonus) return
+    const timer = setTimeout(() => setBonus(null), 2600)
+    return () => clearTimeout(timer)
+  }, [bonus])
+  const notice = bonus && <div className="coin-notice" role="status">
+    <span className="gold-coin" aria-hidden="true">★</span> 가챠 코인 {bonus.gain}개 획득!
+  </div>
+  const [wrong, setWrong] = useState(() => readList(WRONG))
+  const [session, setSession] = useState(null)
+
+  // 스위치 두 개 더: review 는 외운 단어를 다시 볼 날, tested 는 이번 바퀴에 이미 시험 본 단어
+  const [review, setReview] = useState(readReview)
+  const [tested, setTested] = useState(() => readList(ROUND))
+
+  // 마지막 스위치: savingDay 는 "여기까지 저장"을 눌러서 물어보는 중인 날(아니면 null)
+  const [savingDay, setSavingDay] = useState(null)
+
+  // page 는 주소에 적힌 화면(day 오늘의 단어, wrong 오답노트, study 외우기, quiz 시험),
+  // view 는 그중에서 표에 보여 줄 목록
+  const { page, goTo, swapTo } = usePage()
+  const view = ['library', 'wrong'].includes(page) ? page : 'day'
+
+  // 하루 개수를 고르면: 오늘 단어가 그만큼으로 바뀌고, 오늘로 간다
+  function switchScope() {
+    selectScope(!includeLower)
+    const next = checkToday(counts.at(-1))
+    setCounts(next)
+    setDay(next.length)
+    setSavingDay(null)
+    setSession(null)
+  }
+
+  function pickCount(count) {
+    const next = chooseCount(count)
+    setCounts(next)
+    setDay(next.length)
+  }
+
+  // 보고 있는 날까지 모두 외운 것으로 저장한다. 그날이 오늘이 된다
+  function saveUpToHere() {
+    const added = openedWords(day, counts)
+      .map((item) => item.word)
+      .filter((word) => !memorized.includes(word))
+    const next = [...memorized, ...added]
+    setCounts(jumpTo(day, counts))
+    setSavingDay(null)
+    setMemorized(next)
+    saveList(MEMORIZED, next)
+    updateCoins(next)
+
+    // 새로 외운 것으로 친 단어도 내일부터 복습에 나온다
+    const nextReview = added.reduce((all, word) => schedule(all, word, true), review)
+    setReview(nextReview)
+    saveReview(nextReview)
+  }
+
+  // 리셋: 외움 체크와 오답노트, 복습할 날을 모두 지우고 1일째로 돌아간다
+  function resetAll() {
+    for (const key of [EARNED, SHELF, PIN, DISPLAY, CREDIT, WISH]) saveList(key, [])
+    setEarned(progress([], words))
+    setDates([])
+    saveList(ACTIVITY, [])
+    setCounts(restart(counts))
+    setDay(1)
+    setMemorized([])
+    saveList(MEMORIZED, [])
+    setWrong([])
+    saveList(WRONG, [])
+    setReview({})
+    saveReview({})
+    setTested([])
+    saveList(ROUND, [])
+    goTo('day') // 오답노트에서 리셋해도 1일째 단어로 간다
+    window.scrollTo(0, 0)
+  }
+
+  // 메모장에 적힌 것을 모두 다시 읽어서 화면에 옮긴다. 오늘이 며칠째인지 돌려준다
+  function readAgain() {
+    setFavorites(readList(FAVORITES))
+    setDates(readList(ACTIVITY))
+    const now = checkToday()
+    setCounts(now)
+    setMemorized(readList(MEMORIZED))
+    setEarned(progress(readList(MEMORIZED), words))
+    setWrong(readList(WRONG))
+    setReview(readReview())
+    setTested(readList(ROUND))
+    return now.length
+  }
+
+  // 파일에서 가져온 기록으로 바꾼다
+  function importNotes(notes) {
+    applyRecord(notes)
+    selectScope(readScope())
+    setDay(readAgain())
+  }
+
+  // 외웠는지 적는다. 외웠으면(true) 외운 단어 목록에 넣고 다시 볼 날을 정한다. 아니면(false) 뺀다
+  function markMemorized(word, isKnown) {
+    if (isKnown || page === 'study' || page === 'quiz') {
+      const date = dateText()
+      if (!dates.includes(date)) {
+        const updated = [...new Set([...readList(ACTIVITY), date])]
+        saveList(ACTIVITY, updated)
+        setDates(updated)
+      }
+    }
+    const next = memorized.filter((one) => one !== word)
+    if (isKnown) next.push(word)
+    setMemorized(next)
+    saveList(MEMORIZED, next)
+    const dueWord = isKnown && review[word]?.due <= dateText() ? word : null
+    updateCoins(next, dueWord)
+
+    const nextReview = schedule(review, word, isKnown)
+    setReview(nextReview)
+    saveReview(nextReview)
+  }
+
+  // 한 문제를 채점한다. 맞으면 외운 단어가 되고, 틀리면 오답노트에 들어간다
+  function grade(word, isRight) {
+    markMemorized(word, isRight)
+
+    const next = wrong.filter((one) => one !== word)
+    if (!isRight) next.push(word)
+    setWrong(next)
+    saveList(WRONG, next)
+
+    // 시험 본 단어로 적어 둔다. 지금까지의 단어를 모두 한 번씩 봤으면 새 바퀴를 시작한다
+    const nextTested = [...new Set([...tested, word])]
+    const isRoundOver = learned.every((item) => nextTested.includes(item.word))
+    setTested(isRoundOver ? [] : nextTested)
+    saveList(ROUND, isRoundOver ? [] : nextTested)
+  }
+
+  // 외우기(study)나 시험(quiz)을 시작한다. round 는 몇 번째인지. 바뀌면 처음부터 새로 한다
+  // items 가 null 이면 어떤 단어로 시험 볼지 아직 안 고른 것이다
+  // kind 는 'today'(오늘의 암기) 나 'all'(지금까지의 단어 시험). 끝난 뒤에 이어서 할 것이 있는지 볼 때 쓴다
+  function start(name, items, kind = null, mode = 'mixed') {
+    setSession({ items, kind, mode, round: (session?.round ?? 0) + 1 })
+    // 외우기를 끝내고 바로 시험을 보면, 뒤로 가기를 눌렀을 때 단어장으로 가게 바꿔 끼운다
+    if (page === 'study') swapTo(name)
+    else goTo(name)
+  }
+
+  // 지금까지의 단어 시험: 이번 바퀴에 아직 안 본 단어에서 무작위로 고른다
+  function startAllQuiz(mode) {
+    start('quiz', shuffle(eligible(untested, mode)).slice(0, REVIEW_SIZE), 'all', mode)
+  }
+
+  // 오늘 복습할 단어에서 무작위로 고른다
+  function pickReviews() {
+    return shuffle(due).slice(0, REVIEW_SIZE)
+  }
+
+  // 암기: 아직 못 외운 단어와, 오늘이면 복습할 단어까지 섞는다. 할 것이 없으면 보고 있는 단어를 다시 본다
+  function startStudy() {
+    const items = view === 'library' ? lists.library : hasReview ? [...notYet, ...pickReviews()] : notYet
+    start('study', shuffle(items.length > 0 ? items : lists[view]), isToday ? 'today' : null)
+  }
 
   // 창을 켜 둔 채 날이 바뀌었으면, 창으로 돌아왔을 때 새 단어로 넘어간다
   useEffect(() => {
     function checkAgain() {
-      const now = checkToday()
-      if (now !== today) {
-        setToday(now)
-        setDay(now)
-      }
+      // 다른 창에서 고른 개수, 체크한 것, 오답노트도 가져온다
+      const now = readAgain()
+      if (now !== today) setDay(now)
     }
 
     window.addEventListener('focus', checkAgain)
@@ -44,35 +256,223 @@ function App() {
     return () => clearInterval(timer)
   }, [canListen])
 
+  // 오답노트: 시험에서 틀렸거나, 어제까지 나왔는데 못 외우고 넘어간 단어. 외우면 저절로 빠진다
+  const passed = openedWords(today - 1, counts)
+  const activeKnown = words.filter(item => memorized.includes(item.word))
+  const note = words.filter(
+    (item) =>
+      !memorized.includes(item.word) && (wrong.includes(item.word) || passed.includes(item)),
+  )
+
+  // 목록 두 가지. 지금 고른 것(view)만 화면에 나온다
+  const lists = { day: wordsOf(day, counts), wrong: note, library: findWords(query, saved, favorites) }
+
+  // 지금까지의 단어: 오늘까지 나온 단어와, 미리 당겨서 외운 단어
+  const opened = openedWords(today, counts)
+  const learned = words.filter((item) => opened.includes(item) || memorized.includes(item.word))
+
+  // 그중에서 이번 바퀴에 아직 시험 안 본 단어. 다 봤으면 처음부터
+  const left = learned.filter((item) => !tested.includes(item.word))
+  const untested = left.length > 0 ? left : learned
+
+  // 아직 못 외운 단어는 위로, 외운 단어는 그 바로 아래로 모은다
+  const notYet = lists[view].filter((item) => !memorized.includes(item.word))
+  const done = lists[view].filter((item) => memorized.includes(item.word))
+  const sortedWords = view === 'library' ? lists.library : [...notYet, ...done]
+
+  // 오늘 복습할 단어. 오늘의 단어를 암기할 때만 섞여 나온다
+  const isToday = view === 'day' && day === today
+  const due = dueWords(activeKnown, review, passed)
+  const hasReview = isToday && due.length > 0
+  const hasStudy = notYet.length > 0 || hasReview
+
+  // 여기까지 저장은 오늘보다 앞선 날을 볼 때만 할 수 있다. 진도가 그날로 옮겨진다
+  const isAhead = view === 'day' && day > today
+  const isSaving = isAhead && savingDay === day
+
+  // 보고 있는 날까지의 단어 중에 아직 체크하지 않은 것의 개수
+  const unchecked = openedWords(day, counts).filter((item) => !memorized.includes(item.word)).length
+
+  if (page === 'study' && session) {
+    return (
+      <main className="wordbook quiz-screen study-screen">
+        <Study
+          key={session.round}
+          items={session.items}
+          canListen={canListen}
+          favorites={favorites}
+          onFavorite={toggleFavorite}
+          onMark={markMemorized}
+          onMore={
+            session.kind === 'today' && due.length > 0
+              ? () => start('study', pickReviews(), 'today')
+              : null
+          }
+          onQuiz={() => start('quiz', session.items, 'pick')}
+          onClose={() => window.history.back()}
+        />
+        {notice}
+      </main>
+    )
+  }
+
+  if (page === 'quiz' && session && (session.items === null || session.kind === 'pick')) {
+    return (
+      <main className="wordbook quiz-screen">
+        <QuizPick
+          canListen={canListen}
+          custom={!!session.items}
+          dayName={session.items ? '선택한 단어' : day === today ? '오늘의 단어' : `${day}일째의 단어`}
+          dayWords={session.items ?? lists.day}
+          learned={learned}
+          untested={untested}
+          onPickDay={(mode, selected) => start('quiz', selected, null, mode)}
+          onPickAll={startAllQuiz}
+          onClose={() => window.history.back()}
+        />
+        {notice}
+      </main>
+    )
+  }
+
+  if (page === 'quiz' && session) {
+    return (
+      <main className="wordbook quiz-screen">
+        <Quiz
+          key={session.round}
+          items={session.items}
+          mode={session.mode}
+          pool={[...new Set([...session.items, ...openedWords(Math.max(day, today), counts)])]}
+          onGrade={grade}
+          // 바퀴가 끝나면 tested 가 비어서, 더 이어서 풀 것이 없다
+          onRetry={(items) => start('quiz', items, tested.length > 0 ? session.kind : null, session.mode)}
+          onNext={session.kind === 'all' && tested.length > 0 && eligible(untested, session.mode).length > 0 ? () => startAllQuiz(session.mode) : null}
+          onNote={() => swapTo('wrong')}
+          onClose={() => window.history.back()} // 시험을 시작한 목록으로 돌아간다
+        />
+        {notice}
+      </main>
+    )
+  }
+
   return (
-    <main className="wordbook">
-      <header className="wordbook-top">
-        <div>
-          <h1>HSK 5급 단어장</h1>
-          <p>발음과 뜻을 먼저 떠올린 다음, 줄을 눌러 확인하세요</p>
-        </div>
-        <DayNav day={day} today={today} onMove={setDay} />
+    <>
+      {/* 제목과 남은 날은 어느 화면에서나 맨 위에 있다. 가끔 쓰는 설정은 물음표 안에 있다 */}
+      <header className="site-top">
+        <h1>HSK 5급 단어장</h1>
+        <Guide>
+          <div className="setting">
+            <span>범위</span>
+            <button className="scope-toggle" role="switch" aria-checked={includeLower}
+              aria-label="1~4급 단어 포함" onClick={switchScope}>
+              <span aria-hidden="true" /> 1~4급 단어 포함
+            </button>
+          </div>
+          <p className="scope-note">{includeLower ? '1~5급 혼합' : '5급만'} · {words.length.toLocaleString('ko-KR')}개 · 진도는 범위마다 따로, 암기 기록은 함께 저장됩니다</p>
+          <CountPicker count={counts.at(-1)} onPick={pickCount} />
+          <RecordTools
+            memorizedCount={memorized.length}
+            canReset={earned > 0 || today > 1 || memorized.length > 0 || wrong.length > 0}
+            onImport={importNotes}
+            onReset={resetAll}
+          />
+        </Guide>
+        <Goal counts={counts} memorized={memorized} />
       </header>
 
-      <section className="table">
-        <div className="table-head" aria-hidden="true">
-          <span>단어</span>
-          <span>발음과 뜻</span>
-          <span>예문</span>
+      <Menu view={view} noteCount={note.length} onToday={() => setDay(today)} />
+
+      <main className="wordbook">
+        {isToday && <Overview key={earned} earned={earned} done={done.length} total={lists.day.length} dates={dates} />}
+        {isToday && <Insights dates={dates} review={review} memorized={activeKnown.map(item => item.word)} due={due.length}
+          onReview={() => start('study', pickReviews(), 'today')} />}
+        {view === 'library' && <Library query={query} setQuery={setQuery} saved={saved}
+          setSaved={setSaved} count={lists.library.length} />}
+        {view === 'library' && <Compare />}
+        {view === 'library' && !lists.library.length && <p className="empty">
+          {saved && !favorites.length ? '별을 누른 단어가 여기에 모입니다' : '검색 결과가 없습니다'}
+        </p>}
+        <div className="view-top">
+          {view === 'day' && (
+            <DayNav
+              day={day}
+              today={today}
+              canGoNext={day < today || hasNewWords(day + 1, counts)}
+              onMove={(next) => {
+                setDay(next)
+                setSavingDay(null) // 날을 넘기면 물어보던 칸은 닫는다
+              }}
+              onSave={isAhead && !isSaving ? () => setSavingDay(day) : null}
+            />
+          )}
+
+          {isSaving && (
+            <AskBox
+              question={`${day}일째까지 저장할까요?`}
+              detail={
+                unchecked > 0
+                  ? `오늘이 ${day}일째로 바뀌고, 남은 단어 ${unchecked}개도 외운 단어로 표시됩니다`
+                  : `오늘이 ${day}일째로 바뀝니다`
+              }
+              yes="저장"
+              onYes={saveUpToHere}
+              onNo={() => setSavingDay(null)}
+            />
+          )}
+
+          {/* 다음에 할 일이 짙은 초록으로 찬다: 외울 것이나 복습할 것이 있으면 암기, 없으면 시험 */}
+          {lists[view].length > 0 && (
+            <div className="start-buttons">
+              <button
+                type="button"
+                className={hasStudy ? 'line-button main-button study-start' : 'line-button study-start'}
+                onClick={startStudy}
+              >
+                {notYet.length === 0 && hasReview ? '복습 시작' : '암기 시작'}
+              </button>
+              <button
+                type="button"
+                className={hasStudy ? 'line-button quiz-start' : 'line-button main-button quiz-start'}
+                onClick={() => start('quiz', view === 'day' ? null : lists[view], 'pick')}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4.5H5V20h14v-7.5" />
+                  <path d="M9.5 14.5l.8-3.2 8.2-8.2 2.4 2.4-8.2 8.2z" />
+                </svg>
+                시험
+              </button>
+            </div>
+          )}
         </div>
-        {wordsOf(day).map((item) => (
-          <WordCard
-            key={`${day}-${item.word}`}
-            word={item.word}
-            pinyin={item.pinyin}
-            meaning={item.meaning}
-            example={item.example}
-            translation={item.translation}
-            canListen={canListen}
-          />
-        ))}
-      </section>
-    </main>
+
+        {view === 'day' && !isToday && <ProgressLine done={done.length} total={lists.day.length} />}
+
+        {view === 'wrong' && note.length === 0 && <p className="empty">비어 있습니다</p>}
+
+        <section className="table" hidden={sortedWords.length === 0}>
+          {sortedWords.map((item) => (
+            <WordCard
+              key={`${view}-${day}-${item.word}`}
+              word={item.word}
+              pinyin={item.pinyin}
+              meaning={item.meaning}
+              example={item.example}
+              translation={item.translation}
+              canListen={canListen}
+              isMemorized={memorized.includes(item.word)}
+              favorite={favorites.includes(item.word)}
+              onFavorite={() => toggleFavorite(item.word)}
+              onCheck={() => {
+                const known = !memorized.includes(item.word)
+                if (known) reward(notYet.length === 1)
+                markMemorized(item.word, known)
+              }}
+            />
+          ))}
+        </section>
+        {notice}
+      </main>
+    </>
   )
 }
 

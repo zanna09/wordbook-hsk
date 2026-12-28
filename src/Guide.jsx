@@ -1,0 +1,56 @@
+import { useState } from 'react'
+
+// 사용법. 줄을 더하거나 고치면 화면에도 그대로 나온다
+const GUIDE = [
+  { name: '단어 구성', text: 'HSK 2.0 5급 1,298개에 1~4급 1,193개를 섞을 수 있습니다. 빈칸 시험은 예문이 있는 5급 300개에서 출제합니다' },
+  { name: '가챠 코인', text: '처음 외운 단어 20개마다 코인 1개가 생겨요. 현재 범위를 모두 한 번씩 외운 뒤에는 복습일이 된 단어를 다시 맞혀도 쌓여요. 코인 1개로 인형을 한 번 뽑을 수 있어요. ‘가챠 열기’를 누르고 ‘1회 돌리기’ 또는 ‘10회 돌리기’를 선택하세요. 10회는 코인 10개로 서로 다른 인형 10개를 한 번에 뽑아요' },
+  { name: '화면', text: '메뉴 오른쪽 달이나 해를 누르면 밝기가 바뀝니다' },
+  { name: '뜻 보기', text: '뜻을 떠올린 뒤 눌러서 확인합니다' },
+  { name: '네모 칸', text: '외운 단어를 표시합니다' },
+  { name: '암기', text: '전에 외운 단어도 때맞춰 섞여 나옵니다' },
+  { name: '한 번 더', text: '세 단어 뒤에 다시 나옵니다' },
+  { name: '시험', text: '맞히면 외운 단어가 되고, 틀리면 오답노트에 담깁니다' },
+  { name: '오답노트', text: '외우지 못하고 지나간 단어도 모입니다. 외우면 사라집니다' },
+  { name: '진도 저장', text: '앞선 날에서 "여기까지 저장"을 누르면 그날이 오늘이 됩니다' },
+  { name: '키보드', text: '스페이스 열어 보기, ← → 단어 넘기기, 1 한 번 더, 2 암기 완료' },
+]
+
+// 블록(컴포넌트): 제목 옆의 작은 물음표. 누르면 설정과 사용법이 펼쳐지고, 다시 누르면 접힌다
+// 스티커(props): children 은 사용법 위에 놓을 설정(하루 개수, 기록)
+function Guide({ children }) {
+  // 스위치(useState): 펼쳐져 있으면 true, 숨으면 false
+  const [isOpen, setIsOpen] = useState(false)
+
+  return (
+    <>
+      <button
+        type="button"
+        className="guide-button"
+        aria-label="설정과 사용법"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9 9.4a3 3 0 1 1 4.4 2.7c-.9.5-1.4 1-1.4 2.1M12 17.4v.01" />
+        </svg>
+      </button>
+
+      {isOpen && (
+        <div className="guide">
+          {children}
+          <dl>
+            {GUIDE.map((item) => (
+              <div key={item.name}>
+                <dt>{item.name}</dt>
+                <dd>{item.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </>
+  )
+}
+
+export default Guide

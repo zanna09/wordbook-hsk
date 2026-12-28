@@ -1,7 +1,10 @@
-// 단어 목록: HSK 5급 단어 300개 (옛 시험과 새 시험 목록에 모두 5급으로 들어 있는 단어)
-// 위에서부터 하루에 10개씩 열린다. 맨 아래에 줄을 더하면 배울 날이 늘어난다
+import { foundation } from './foundation.js'
+import { expanded } from './expanded.js'
+
+// 기존 단어 목록: HSK 5급 단어 300개 (옛 시험과 새 시험 목록에 모두 5급으로 들어 있는 단어)
+// 위에서부터 하루에 고른 개수(10개나 30개)만큼 열린다. 맨 아래에 줄을 더하면 배울 날이 늘어난다
 // word 는 단어, pinyin 은 발음, meaning 은 뜻, example 은 예문, translation 은 예문 해석
-export const words = [
+const fifth = [
   // 1일째: 마음
   { word: '珍惜', pinyin: 'zhēnxī', meaning: '소중히 여기다', example: '我们要珍惜在一起的时间。', translation: '우리는 함께하는 시간을 소중히 여겨야 한다.' },
   { word: '期待', pinyin: 'qīdài', meaning: '기대하다', example: '我很期待下个月的旅行。', translation: '나는 다음 달 여행을 무척 기대하고 있다.' },
@@ -361,4 +364,19 @@ export const words = [
   { word: '保持', pinyin: 'bǎochí', meaning: '유지하다', example: '请大家保持安静。', translation: '모두 조용히 해 주세요.' },
   { word: '迎接', pinyin: 'yíngjiē', meaning: '맞이하다', example: '我们准备迎接新的一年。', translation: '우리는 새해를 맞이할 준비를 한다.' },
   { word: '光明', pinyin: 'guāngmíng', meaning: '밝다, 희망차다', example: '你的前途一片光明。', translation: '너의 앞날은 아주 밝다.' },
+  ...expanded,
 ]
+
+// 5급과 기초 어휘를 번갈아 보여 주되 각 범위의 순서는 고정한다.
+const combined = fifth.flatMap((item, i) => foundation[i] ? [item, foundation[i]] : [item])
+export const scopeKey = 'hsk5-include-lower'
+export function readScope() {
+  try { return localStorage.getItem(scopeKey) === 'true' } catch { return false }
+}
+export let includeLower = readScope()
+export let words = includeLower ? combined : fifth
+export function selectScope(value) {
+  includeLower = value
+  words = value ? combined : fifth
+  try { localStorage.setItem(scopeKey, String(value)) } catch { /* 현재 창에서만 적용 */ }
+}
