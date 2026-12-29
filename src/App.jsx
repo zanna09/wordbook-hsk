@@ -544,15 +544,16 @@ function Wordbook() {
   )
 }
 
-// 맨 처음 온 사람에게는 급수를 고르는 화면을, 기록이 있는 사람에게는 쓰던 단어장을 바로 보여 준다
+// 맨 처음 온 사람에게는 급수와 하루 개수를 고르는 화면을, 기록이 있는 사람에게는 쓰던 단어장을 바로 보여 준다
 function App() {
   const [isNew, setIsNew] = useState(isFirstVisit)
 
   if (!isNew) return <Wordbook />
   return (
     <Welcome
-      onPick={(name) => {
+      onStart={(name, count) => {
         selectScope(name)
+        chooseCount(count)
         setIsNew(false)
         window.scrollTo(0, 0)
       }}
