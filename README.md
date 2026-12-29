@@ -1,16 +1,44 @@
-# React + Vite
+# HSK 단어장
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+HSK 1~6급 단어 4,991개를 매일 조금씩 외우는 웹 단어장입니다. 뜻을 먼저 떠올리고, 눌러서 확인합니다.
 
-Currently, two official plugins are available:
+## 기능
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **학습 범위:** 1~3급, 4급, 5급, 6급. 진도는 범위마다 따로 저장됩니다.
+- **하루 목표:** 10개, 20개, 30개 중에 고르거나 직접 입력합니다.
+- **암기:** 단어를 하나씩 크게 보고 "암기 완료"나 "한 번 더"를 고릅니다.
+- **복습:** 외운 단어는 1일, 3일, 7일, 14일, 30일 뒤에 다시 나옵니다.
+- **시험:** 단어·뜻, 병음, 예문 빈칸, 듣기 네 가지입니다. 틀린 단어는 오답노트에 모입니다.
+- **단어 찾기:** 한자, 병음, 한국어 뜻으로 찾고 즐겨찾기를 모아 봅니다.
+- **인형 가챠:** 외우고 복습하면 코인이 쌓이고, 코인으로 봉제인형 274종을 모읍니다.
+- **기록 옮기기:** 기록을 파일로 내보내고 다른 기기에서 가져옵니다.
 
-## React Compiler
+예문과 예문 빈칸 시험은 5급 단어 300개에 있습니다. 듣기는 기기에 중국어 음성이 있어야 합니다.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 실행
 
-## Expanding the Oxlint configuration
+Node.js 20.19 이상(20 버전) 또는 22.12 이상이 필요합니다.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```bash
+git clone https://github.com/zanna09/wordbook-hsk.git
+cd wordbook-hsk
+npm install
+npm run dev
+```
+
+브라우저에서 http://localhost:5174 를 엽니다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `npm run dev` | 개발용으로 실행 |
+| `npm run build` | 배포할 파일을 `dist`에 만들기 |
+| `npm run lint` | 코드 검사 |
+| `node --test tests/` | 학습 범위와 코인 보상 테스트 |
+
+## 만든 방법
+
+React와 Vite로 만들었습니다. 서버가 없고, 학습 기록은 사용하는 브라우저에만 저장됩니다. 색, 글꼴, 말투의 규칙은 [DESIGN.md](DESIGN.md)에 있습니다.
+
+## 단어 출처
+
+단어 목록과 병음은 [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary)(MIT)의 HSK 2.0 목록을 바탕으로 했습니다. 라이선스 전문은 [public/hsk-license.txt](public/hsk-license.txt)에 있습니다. 한국어 뜻은 따로 붙였고, 일부 병음은 뜻에 맞게 고쳤습니다.
