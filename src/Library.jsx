@@ -1,17 +1,24 @@
 import { useState } from 'react'
 import { ALIKE } from './quiz.js'
-import { words } from './words.js'
+import { allWords, scopes, words } from './words.js'
 import { dateText } from './days.js'
 
-export function Library({ query, setQuery, saved, setSaved, count }) {
+// 블록(컴포넌트): 단어 찾기. 찾을 글, 급수, 즐겨찾기를 고르고, 편집을 누르면 단어를 더하거나 지울 수 있다
+// 스티커(props): level 은 고른 급수('all' 이면 전체), isEditing 은 편집 중인지, count 는 찾은 단어 개수
+export function Library({ query, setQuery, level, setLevel, saved, setSaved, isEditing, setIsEditing, count }) {
   return (
     <section className="library">
       <input type="search" aria-label="단어 검색" placeholder="한자, 병음, 한국어 뜻 검색"
         value={query} onChange={event => setQuery(event.target.value)} />
+      <select className="scope-picker" aria-label="찾을 급수" value={level} onChange={event => setLevel(event.target.value)}>
+        <option value="all">전체</option>
+        {Object.entries(scopes).map(([name, { label }]) => <option key={name} value={name}>{label}</option>)}
+      </select>
       <button className="line-button" aria-pressed={saved} onClick={() => setSaved(!saved)}>
         {saved ? '★' : '☆'} 즐겨찾기
       </button>
-      <small role="status">{count}개</small>
+      <button className="line-button" aria-pressed={isEditing} onClick={() => setIsEditing(!isEditing)}>편집</button>
+      <small role="status">{count.toLocaleString('ko-KR')}개</small>
     </section>
   )
 }
@@ -26,7 +33,7 @@ export function Compare() {
       </select>
       <div className="compare">
         {ALIKE[group].map(name => {
-          const item = words.find(entry => entry.word === name)
+          const item = allWords.find(entry => entry.word === name)
           return item && <article key={name}>
             <span className="word" lang="zh-CN">{name}</span> <span className="pinyin">{item.pinyin}</span>
             <p>{item.meaning}</p>

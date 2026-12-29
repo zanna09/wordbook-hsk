@@ -21,15 +21,31 @@ import {
   jumpTo,
   openedWords,
   restart,
+  tomorrowPlace,
   wordsOf,
 } from './days.js'
 import { findVoice } from './listen.js'
 import { ACTIVITY, FAVORITES, MEMORIZED, ROUND, WRONG, readList, saveList } from './lists.js'
+import LongList from './LongList.jsx'
 import { eligible, shuffle } from './quiz.js'
-import { applyRecord } from './record.js'
+import { applyRecord, isFirstVisit } from './record.js'
 import { REVIEW_SIZE, dueWords, readReview, saveReview, schedule } from './review.js'
 import { usePage } from './usePage.js'
-import { scope, scopes, readScope, selectScope, words } from './words.js'
+import {
+  addWord,
+  allWords,
+  refreshWords,
+  removed,
+  removeWord,
+  restoreWord,
+  scope,
+  scopes,
+  readScope,
+  selectScope,
+  words,
+} from './words.js'
+import Welcome from './Welcome.jsx'
+import WordEditor from './WordEditor.jsx'
 import Overview from './Overview.jsx'
 import './App.css'
 import './journal.css'
@@ -38,13 +54,22 @@ import './arcade.css'
 import { findWords } from './search.js'
 import { Compare, Library, Insights } from './Library.jsx'
 
-// 첫 화면: 그날의 단어를 하나씩 꺼내 줄로 만들고, 스티커(props)를 붙인다
-function App() {
+// 단어장: 그날의 단어를 하나씩 꺼내 줄로 만들고, 스티커(props)를 붙인다
+function Wordbook() {
   // 스위치(useState) 여섯 개: counts 는 날마다 몇 개였는지 적은 목록, day 는 지금 보고 있는 날,
   // canListen 은 중국어 목소리가 있어서 들을 수 있는지, memorized 는 외운 단어 목록,
   // wrong 은 시험에서 틀린 단어 목록, session 은 마지막으로 시작한 외우기나 시험(아직 없으면 null)
   const [query, setQuery] = useState('')
   const [saved, setSaved] = useState(false)
+
+  // 단어 찾기의 스위치 두 개: level 은 찾을 급수(처음에는 전체), isEditing 은 단어를 더하거나 지우는 중인지
+  const [level, setLevel] = useState('all')
+  const [isEditing, setIsEditing] = useState(false)
+
+  // 단어를 더하거나 지우면 숫자가 하나 오른다. 단어는 words.js 에 있어서, 화면을 다시 그리라고 알려 준다
+  const [, setEdits] = useState(0)
+  const redraw = () => setEdits((now) => now + 1)
+
   const [favorites, setFavorites] = useState(() => readList(FAVORITES))
   function toggleFavorite(word) {
     const next = favorites.includes(word) ? favorites.filter(w => w !== word) : [...favorites, word]
@@ -151,6 +176,7 @@ function App() {
 
   // 메모장에 적힌 것을 모두 다시 읽어서 화면에 옮긴다. 오늘이 며칠째인지 돌려준다
   function readAgain() {
+    refreshWords()
     setFavorites(readList(FAVORITES))
     setDates(readList(ACTIVITY))
     const now = checkToday()
@@ -168,6 +194,19 @@ function App() {
     applyRecord(notes)
     selectScope(readScope())
     setDay(readAgain())
+  }
+
+  // 단어를 더한다. 그 급수의 내일 단어로 나온다. 이미 있는 단어면 false
+  function addNewWord({ range, ...item }) {
+    const isAdded = addWord({ ...item, level: scopes[range].levels.at(-1), at: tomorrowPlace(range) })
+    if (isAdded) {
+      // 더한 단어가 목록 맨 위에 바로 보이게, 찾던 것을 비운다
+      setQuery('')
+      setSaved(false)
+      setLevel('all')
+      redraw()
+    }
+    return isAdded
   }
 
   // 외웠는지 적는다. 외웠으면(true) 외운 단어 목록에 넣고 다시 볼 날을 정한다. 아니면(false) 뺀다
@@ -265,26 +304,29 @@ function App() {
 
   // 오답노트: 시험에서 틀렸거나, 어제까지 나왔는데 못 외우고 넘어간 단어. 외우면 저절로 빠진다
   const passed = openedWords(today - 1, counts)
-  const activeKnown = words.filter(item => memorized.includes(item.word))
-  const note = words.filter(
-    (item) =>
-      !memorized.includes(item.word) && (wrong.includes(item.word) || passed.includes(item)),
-  )
+  const known = new Set(memorized)
+  const activeKnown = words.filter(item => known.has(item.word))
+  const missed = new Set([...wrong, ...passed.map((item) => item.word)])
+  const note = allWords.filter((item) => missed.has(item.word) && !known.has(item.word))
 
-  // 목록 두 가지. 지금 고른 것(view)만 화면에 나온다
-  const lists = { day: wordsOf(day, counts), wrong: note, library: findWords(query, saved, favorites) }
+  // 목록 세 가지. 지금 고른 것(view)만 화면에 나온다
+  const lists = {
+    day: wordsOf(day, counts),
+    wrong: note,
+    library: view === 'library' ? findWords(query, saved, favorites, level) : [],
+  }
 
   // 지금까지의 단어: 오늘까지 나온 단어와, 미리 당겨서 외운 단어
   const opened = openedWords(today, counts)
-  const learned = words.filter((item) => opened.includes(item) || memorized.includes(item.word))
+  const learned = words.filter((item) => opened.includes(item) || known.has(item.word))
 
   // 그중에서 이번 바퀴에 아직 시험 안 본 단어. 다 봤으면 처음부터
   const left = learned.filter((item) => !tested.includes(item.word))
   const untested = left.length > 0 ? left : learned
 
   // 아직 못 외운 단어는 위로, 외운 단어는 그 바로 아래로 모은다
-  const notYet = lists[view].filter((item) => !memorized.includes(item.word))
-  const done = lists[view].filter((item) => memorized.includes(item.word))
+  const notYet = lists[view].filter((item) => !known.has(item.word))
+  const done = lists[view].filter((item) => known.has(item.word))
   const sortedWords = view === 'library' ? lists.library : [...notYet, ...done]
 
   // 오늘 복습할 단어. 오늘의 단어를 암기할 때만 섞여 나온다
@@ -393,9 +435,11 @@ function App() {
         {isToday && <Overview key={earned} earned={earned} done={done.length} total={lists.day.length} dates={dates} />}
         {isToday && <Insights dates={dates} review={review} memorized={activeKnown.map(item => item.word)} due={due.length}
           onReview={() => start('study', pickReviews(), 'today')} />}
-        {view === 'library' && <Library query={query} setQuery={setQuery} saved={saved}
-          setSaved={setSaved} count={lists.library.length} />}
-        {view === 'library' && scope === 'fifth' && <Compare />}
+        {view === 'library' && <Library query={query} setQuery={setQuery} level={level} setLevel={setLevel}
+          saved={saved} setSaved={setSaved} isEditing={isEditing} setIsEditing={setIsEditing}
+          count={lists.library.length} />}
+        {view === 'library' && isEditing && <WordEditor first={scope} onAdd={addNewWord} />}
+        {view === 'library' && ['all', 'fifth'].includes(level) && <Compare />}
         {view === 'library' && !lists.library.length && <p className="empty">
           {saved && !favorites.length ? '별을 누른 단어가 여기에 모입니다' : '검색 결과가 없습니다'}
         </p>}
@@ -454,10 +498,10 @@ function App() {
 
         {view === 'day' && !isToday && <ProgressLine done={done.length} total={lists.day.length} />}
 
-        {view === 'wrong' && note.length === 0 && <p className="empty">비어 있습니다</p>}
+        {view !== 'library' && lists[view].length === 0 && <p className="empty">비어 있습니다</p>}
 
         <section className="table" hidden={sortedWords.length === 0}>
-          {sortedWords.map((item) => (
+          <LongList key={`${scope}-${view}`} items={sortedWords}>{(item) => (
             <WordCard
               key={`${scope}-${view}-${day}-${item.word}`}
               word={item.word}
@@ -466,20 +510,53 @@ function App() {
               example={item.example}
               translation={item.translation}
               canListen={canListen}
-              isMemorized={memorized.includes(item.word)}
+              isMemorized={known.has(item.word)}
               favorite={favorites.includes(item.word)}
               onFavorite={() => toggleFavorite(item.word)}
+              onRemove={view === 'library' && isEditing ? () => {
+                removeWord(item.word)
+                redraw()
+              } : null}
               onCheck={() => {
                 const known = !memorized.includes(item.word)
                 if (known) reward(notYet.length === 1)
                 markMemorized(item.word, known)
               }}
             />
-          ))}
+          )}</LongList>
         </section>
+
+        {/* 잘못 지웠을 때: 마지막에 지운 단어부터 하나씩 되돌린다. 목록을 내려도 화면 아래에 붙어 있다 */}
+        {view === 'library' && isEditing && removed.length > 0 && (
+          <div className="undo">
+            <span role="status">지운 단어 {removed.length}개</span>
+            <button type="button" className="line-button" onClick={() => {
+              restoreWord()
+              redraw()
+            }}>
+              <span lang="zh-CN" translate="no">{removed.at(-1)}</span> 되돌리기
+            </button>
+          </div>
+        )}
         {notice}
       </main>
     </>
+  )
+}
+
+// 맨 처음 온 사람에게는 급수를 고르는 화면을, 기록이 있는 사람에게는 쓰던 단어장을 바로 보여 준다
+function App() {
+  const [isNew, setIsNew] = useState(isFirstVisit)
+
+  if (!isNew) return <Wordbook />
+  return (
+    <Welcome
+      onPick={(name) => {
+        selectScope(name)
+        setIsNew(false)
+        window.scrollTo(0, 0)
+      }}
+    />
   )
 }
 

@@ -1,11 +1,25 @@
 import { EARNED, SHELF, PIN, DISPLAY, CREDIT, REWARDS, WISH } from './toys.js'
-import { scopeKey } from './words.js'
-import { memoKeys, MEMO_NAME, dateText } from './days.js'
-import { ACTIVITY, FAVORITES, MEMORIZED, ROUND, VIEW, WRONG } from './lists.js'
+import { ADDED, REMOVED, scopeKey } from './words.js'
+import { memoKeys, MEMO_NAME, dateText, readMemo } from './days.js'
+import { ACTIVITY, FAVORITES, MEMORIZED, ROUND, VIEW, WRONG, readList } from './lists.js'
 import { REVIEW } from './review.js'
 
 // 이 단어장이 쓰는 메모장 전부
-const NAMES = [...Object.values(memoKeys), scopeKey, MEMORIZED, WRONG, REVIEW, ROUND, VIEW, ACTIVITY, FAVORITES, EARNED, SHELF, PIN, DISPLAY, CREDIT, REWARDS, WISH]
+const NAMES = [...Object.values(memoKeys), scopeKey, MEMORIZED, WRONG, REVIEW, ROUND, VIEW, ACTIVITY, FAVORITES, EARNED, SHELF, PIN, DISPLAY, CREDIT, REWARDS, WISH, ADDED, REMOVED]
+
+// 처음 온 사람인지. 급수를 고른 적이 없고, 공부한 흔적도 없으면 처음이다
+// 1일째라는 메모만 있는 것은 흔적으로 치지 않는다. 단어장을 열기만 해도 적히기 때문이다
+export function isFirstVisit() {
+  try {
+    return (
+      localStorage.getItem(scopeKey) === null &&
+      [MEMORIZED, WRONG, ACTIVITY, FAVORITES, SHELF, ADDED, REMOVED].every((name) => readList(name).length === 0) &&
+      Object.keys(memoKeys).every((name) => (readMemo(name)?.counts.length ?? 1) === 1)
+    )
+  } catch {
+    return true // 메모장을 못 쓰는 브라우저에서는 열 때마다 급수를 고른다
+  }
+}
 
 // 기록을 파일로 내려받는다. 다른 컴퓨터나 다른 주소에서 가져올 수 있다
 export function exportRecord() {

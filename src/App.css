@@ -538,6 +538,7 @@ button.quiet-button:hover {
 
 .guide-button svg,
 .guide-close svg,
+.remove svg,
 .check svg,
 .listen svg,
 .day-arrow svg,
@@ -597,6 +598,12 @@ button.quiet-button:hover {
   grid-area: 1 / -2;
   align-self: center;
   margin-right: -0.75rem; /* 누르는 자리는 넓게 두고, 별은 줄 끝에 맞춘다 */
+}
+
+/* 편집 중에는 별 자리에 지우기 X 가 나온다 */
+.remove {
+  display: grid;
+  place-items: center;
 }
 
 .star:hover {

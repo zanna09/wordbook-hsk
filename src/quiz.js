@@ -38,6 +38,22 @@ export function isAlike(a, b) {
   )
 }
 
+// 틀린 보기를 count 개 고른다. 목록을 섞어 가며 앞에서부터 보고, 다 모이면 멈춘다
+// 끝까지 보지 않아서 단어가 수천 개여도 금방 끝난다
+function pickOthers(item, mixed, count) {
+  const seen = new Set([item.pinyin])
+  const others = []
+  for (let i = 0; i < mixed.length && others.length < count; i++) {
+    const j = i + Math.floor(Math.random() * (mixed.length - i))
+    ;[mixed[i], mixed[j]] = [mixed[j], mixed[i]]
+    const other = mixed[i]
+    if (seen.has(other.pinyin) || isAlike(other, item)) continue
+    seen.add(other.pinyin)
+    others.push(other)
+  }
+  return others
+}
+
 // 시험지를 만든다. items 의 단어가 모두 한 번씩, 무작위 순서로 나온다
 // 틀린 보기는 pool(지금까지 나온 단어)에서 고른다
 export function eligible(items, mode) {
@@ -49,17 +65,11 @@ export function makeQuiz(items, pool, mode = 'mixed') {
   const start = Math.random() < 0.5 ? 0 : 1
   const kinds = shuffle(items.map((_, i) => (i + start) % 2 === 0))
 
-  return shuffle(items).map((item, i) => {
-    const seen = new Set([item.pinyin])
-    const others = pool.filter(other => {
-      if (seen.has(other.pinyin) || isAlike(other, item)) return false
-      seen.add(other.pinyin)
-      return true
-    })
-    return {
-      item,
-      asksMeaning: mode === 'audio' || (mode === 'mixed' && kinds[i]),
-      choices: shuffle([item, ...shuffle(others).slice(0, CHOICE_COUNT - 1)]),
-    }
-  })
+  const mixed = [...pool]
+
+  return shuffle(items).map((item, i) => ({
+    item,
+    asksMeaning: mode === 'audio' || (mode === 'mixed' && kinds[i]),
+    choices: shuffle([item, ...pickOthers(item, mixed, CHOICE_COUNT - 1)]),
+  }))
 }

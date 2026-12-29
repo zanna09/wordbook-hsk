@@ -4,10 +4,12 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // 깃허브 Pages 는 주소 뒤에 저장소 이름이 붙어서, 파일 주소를 지금 위치 기준으로 적는다
+  base: './',
   build: {
     rolldownOptions: {
       output: {
-        codeSplitting: { groups: [{ name: 'hsk6', test: /sixth\.js$/ }] },
+        codeSplitting: { groups: [{ name: 'words', test: /words\.json$/ }] },
       },
     },
   },

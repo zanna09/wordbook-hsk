@@ -5,8 +5,9 @@ import { speak } from './listen.js'
 // 스티커(props): word 는 단어, pinyin 은 발음, meaning 은 뜻,
 //               example 은 예문, translation 은 예문 해석, canListen 은 들을 수 있는지,
 //               isMemorized 는 외웠는지, onCheck 는 체크 칸을 눌렀을 때 하는 일,
-//               favorite 는 별을 눌러 두었는지, onFavorite 는 별을 눌렀을 때 하는 일
-function WordCard({ word, pinyin, meaning, example, translation, canListen, isMemorized, onCheck, favorite, onFavorite }) {
+//               favorite 는 별을 눌러 두었는지, onFavorite 는 별을 눌렀을 때 하는 일,
+//               onRemove 는 단어를 지우는 일. 편집 중일 때만 있고, 그때는 별 자리에 X 가 나온다
+function WordCard({ word, pinyin, meaning, example, translation, canListen, isMemorized, onCheck, favorite, onFavorite, onRemove }) {
   // 스위치(useState) 두 개: 뜻과 예문을 따로 연다. 보이면 true, 숨으면 false. 처음에는 둘 다 숨김
   const [showMeaning, setShowMeaning] = useState(false)
   const [showExample, setShowExample] = useState(false)
@@ -75,15 +76,23 @@ function WordCard({ word, pinyin, meaning, example, translation, canListen, isMe
         </button>}
 
         {/* 즐겨찾기 별은 줄의 오른쪽 끝에 */}
-        <button
-          type="button"
-          className="star"
-          aria-label={`${word} 즐겨찾기`}
-          aria-pressed={favorite}
-          onClick={onFavorite}
-        >
-          {favorite ? '★' : '☆'}
-        </button>
+        {onRemove ? (
+          <button type="button" className="star remove" aria-label={`${word} 지우기`} onClick={onRemove}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="star"
+            aria-label={`${word} 즐겨찾기`}
+            aria-pressed={favorite}
+            onClick={onFavorite}
+          >
+            {favorite ? '★' : '☆'}
+          </button>
+        )}
       </div>
     </div>
   )
