@@ -34,6 +34,7 @@ function portrait(index, kind, grade) {
 const CUTS = {
   friends3: [0,314,627,914,1254], // 햄스터와 물범 사이
   dreams3: [0,314,616,940,1254], // 달빛 뭉치와 전설 토끼 사이
+  charms2: [0,314,620,940,1254], // 우산과 탐정 모자 사이
 }
 
 // 각 그림의 가장자리가 이웃 칸에 걸리지 않도록 원본 픽셀 경계로 표시한다.
@@ -59,7 +60,7 @@ const anchors = {
   bunny: [96, 48, -12, 163, 134],
   bear: [100, 31, -3, 42, 143],
   cat: [103, 38, 10, 102, 144],
-  frog: [99, 11, 0, 151, 139],
+  frog: [99, 25, 0, 151, 139], // 눈이 머리 위로 솟아 있어서, 모자는 두 눈 사이에 앉힌다
   panda: [100, 32, 0, 167, 141],
   pig: [98, 44, 0, 47, 145],
   lamb: [104, 35, 7, 46, 144],
@@ -81,17 +82,20 @@ function Accessory({ style, charm, anchor, portraitTile }) {
   const hat = style === 'wizard' || style === 'glasses'
   const pin = ['flower','leaf','cherry','berry'].includes(style)
   if (hat || pin) {
-    const size = hat ? (headY < 20 ? 92 : 108) : 51
+    const isFrog = anchor === anchors.frog
+    const cap = isFrog && style === 'glasses' // 탐정 모자는 아래가 둥글게 파여서, 틈이 안 보이게 더 내린다
+    const size = hat ? (cap ? 84 : isFrog ? 92 : 108) : 51
     return <g transform={`translate(${headX} ${headY}) rotate(${tilt})`}>
       <Tile sheet="charms" cell={charm} size={size}
-        x={hat ? -size / 2 : headY < 20 ? -25 : 17} y={hat ? -size * .8 : headY < 20 ? -33 : -18}/>
+        x={hat ? -size / 2 : isFrog ? -25 : 17} y={hat ? -size * (cap ? .68 : .8) : isFrog ? -40 : -18}/>
     </g>
   }
 
   const held = style === 'choc' || style === 'rain'
   const side = pawX < 100 ? -1 : 1
   const size = style === 'rain' ? 88 : 66
-  const x = pawX + side * (held ? 8 : 0)
+  // 든 것이 그림 칸 밖으로 나가서 잘리지 않게, 가장자리에서는 안쪽으로 당긴다
+  const x = held ? Math.min(170, Math.max(32, pawX + side * 8)) : pawX
   return <>
     <g transform={`translate(${x} ${pawY}) rotate(${side * (held ? 15 : 6)})`}>
       <Tile sheet="charms" cell={charm} size={size} x={-size / 2} y={-size * (held ? .76 : .5)}/>
