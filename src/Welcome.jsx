@@ -1,53 +1,44 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { CHOICES } from './days.js'
-import QuietButton from './QuietButton.jsx'
 import { scopes, wordsIn } from './words.js'
 
-// 블록(컴포넌트): 처음 온 사람에게만 보이는 첫 화면. 급수를 누르고, 하루 개수를 누르면 바로 단어장이 열린다
+// 블록(컴포넌트): 처음 온 사람에게만 보이는 첫 화면. 급수와 하루 개수를 한 번에 고르고 시작을 누른다
 // 스티커(props): onStart 는 고른 급수와 하루 개수로 단어장을 여는 일
 function Welcome({ onStart }) {
-  // 스위치(useState): 고른 급수. 아직 안 골랐으면 null
-  const [picked, setPicked] = useState(null)
-  const question = useRef(null)
+  // 스위치(useState) 두 개: 고른 급수와 하루 개수. 처음에는 맨 앞의 것이 골라져 있다
+  const [level, setLevel] = useState(Object.keys(scopes)[0])
+  const [count, setCount] = useState(CHOICES[0])
 
-  // 누른 버튼은 사라지니까, 키보드 위치를 새 질문으로 옮긴다. 화면을 읽어 주는 기기도 새 질문을 읽는다
-  function pick(name) {
-    setPicked(name)
-    question.current.focus()
-  }
-
-  const total = picked ? wordsIn(picked).length : 0
+  const total = wordsIn(level).length
 
   return (
     <main className="wordbook quiz-screen welcome">
       <img src={import.meta.env.BASE_URL + 'plush/hello.png'} alt="" width="720" height="239" />
       <h1>단어를 외우고 인형을 뽑아봐요</h1>
-      <h2 id="welcome-question" ref={question} tabIndex={-1}>
-        {picked ? `${scopes[picked].label}, 하루에 몇 개 외울까요?` : '몇 급을 공부할까요?'}
-      </h2>
 
-      {picked ? (
-        <>
-          <div className="welcome-picks is-counts" role="group" aria-labelledby="welcome-question">
-            {CHOICES.map((count) => (
-              <button key={count} type="button" onClick={() => onStart(picked, count)}>
-                <strong>{count}개</strong>
-                <span>{Math.ceil(total / count)}일 완성</span>
-              </button>
-            ))}
-          </div>
-          <QuietButton icon="back" name="급수 다시 고르기" onClick={() => pick(null)} />
-        </>
-      ) : (
-        <div className="welcome-picks" role="group" aria-labelledby="welcome-question">
-          {Object.entries(scopes).map(([name, { label }]) => (
-            <button key={name} type="button" onClick={() => pick(name)}>
-              <strong>{label}</strong>
-              <span>{wordsIn(name).length.toLocaleString('ko-KR')}개</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <h2 id="welcome-level">몇 급을 공부할까요?</h2>
+      <div className="welcome-picks" role="group" aria-labelledby="welcome-level">
+        {Object.entries(scopes).map(([name, { label }]) => (
+          <button key={name} type="button" aria-pressed={name === level} onClick={() => setLevel(name)}>
+            <strong>{label}</strong>
+            <span>{wordsIn(name).length.toLocaleString('ko-KR')}개</span>
+          </button>
+        ))}
+      </div>
+
+      <h2 id="welcome-count">하루에 몇 개 외울까요?</h2>
+      <div className="welcome-picks is-counts" role="group" aria-labelledby="welcome-count">
+        {CHOICES.map((choice) => (
+          <button key={choice} type="button" aria-pressed={choice === count} onClick={() => setCount(choice)}>
+            <strong>{choice}개</strong>
+            <span>{Math.ceil(total / choice)}일 완성</span>
+          </button>
+        ))}
+      </div>
+
+      <button type="button" className="welcome-start" onClick={() => onStart(level, count)}>
+        시작
+      </button>
     </main>
   )
 }
