@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { toys } from './toys.js'
 
 // 시트의 칸 번호는 저장한 도감 번호와 별개다.
@@ -53,23 +54,76 @@ function Tile({ sheet, cell, x = 0, y = 0, size = 200 }) {
   )
 }
 
+// 200 × 200 원본 기준으로 모자 챙 중심과 기울기, 앞발 중심을 맞춘다.
+const anchors = {
+  bunny: [96, 48, -12, 163, 134],
+  bear: [100, 31, -3, 42, 143],
+  cat: [103, 38, 10, 102, 144],
+  frog: [99, 11, 0, 151, 139],
+  panda: [100, 32, 0, 167, 141],
+  pig: [98, 44, 0, 47, 145],
+  lamb: [104, 35, 7, 46, 144],
+  fox: [104, 38, -5, 45, 146],
+  puppy: [105, 35, -5, 164, 150],
+  chick: [102, 37, -3, 38, 110],
+  penguin: [103, 30, 0, 36, 116],
+  koala: [104, 42, 0, 84, 131],
+  deer: [111, 52, -10, 57, 145],
+  squirrel: [65, 40, 4, 34, 133],
+  hamster: [100, 32, 0, 69, 118],
+  seal: [76, 50, 15, 38, 161],
+  mouse: [105, 43, -5, 81, 130],
+}
+
+function Accessory({ style, charm, anchor, portraitTile }) {
+  const clip = useId()
+  const [headX, headY, tilt, pawX, pawY] = anchor
+  const hat = style === 'wizard' || style === 'glasses'
+  const pin = ['flower','leaf','cherry','berry'].includes(style)
+  if (hat || pin) {
+    const size = hat ? (headY < 20 ? 92 : 108) : 51
+    return <g transform={`translate(${headX} ${headY}) rotate(${tilt})`}>
+      <Tile sheet="charms" cell={charm} size={size}
+        x={hat ? -size / 2 : headY < 20 ? -25 : 17} y={hat ? -size * .8 : headY < 20 ? -33 : -18}/>
+    </g>
+  }
+
+  const held = style === 'choc' || style === 'rain'
+  const side = pawX < 100 ? -1 : 1
+  const size = style === 'rain' ? 88 : 66
+  const x = pawX + side * (held ? 8 : 0)
+  return <>
+    <g transform={`translate(${x} ${pawY}) rotate(${side * (held ? 15 : 6)})`}>
+      <Tile sheet="charms" cell={charm} size={size} x={-size / 2} y={-size * (held ? .76 : .5)}/>
+    </g>
+    {held && <>
+      <clipPath id={clip}><ellipse cx={pawX} cy={pawY} rx="13" ry="12"/></clipPath>
+      <g clipPath={`url(#${clip})`}>{portraitTile}</g>
+    </>}
+  </>
+}
+
 export default function Plush({ index }) {
   const [, kind, , , , grade, style] = toys[index]
   const [sheet, cell] = portrait(index, kind, grade)
   const charm = charms.indexOf(style)
-  const hat = ['wizard','glasses','rain'].includes(style)
-  const hairpin = ['flower','leaf','cherry'].includes(style)
+  const hat = style === 'wizard' || style === 'glasses'
   const badge = grade === '전설' ? 14 : grade === '희귀' ? 15 : null
-  const dressed = charm >= 0
+  const anchor = sheet === 'dreams' && cell === 14 ? [92, 58, -12, 83, 133]
+    : sheet === 'dreams' && cell === 15 ? [98, 35, -7, 76, 136] : anchors[kind]
+  const tile = <Tile sheet={sheet} cell={cell}/>
+  const scale = hat ? Math.min(.85, 124 / (200 - anchor[1])) : .85
   return (
     <svg className="plush" viewBox="0 0 200 200" aria-hidden="true">
-      <Tile sheet={sheet} cell={cell} size={dressed ? 174 : 194} x={dressed ? 13 : 3} y={dressed ? 20 : 3}/>
-      {dressed && <g className="plush-charm">
-        {hat ? <Tile sheet="charms" cell={charm} x={102} y={0} size={78}/> :
-          hairpin ? <Tile sheet="charms" cell={charm} x={129} y={19} size={57}/> :
-          <Tile sheet="charms" cell={charm} x={117} y={119} size={72}/>}
-        {badge !== null && <Tile sheet="charms" cell={badge} x={6} y={4} size={48}/>}
-      </g>}
+      {charm < 0 ? <Tile sheet={sheet} cell={cell} size={194} x={3} y={3}/> : <>
+        <g transform={`translate(${100 - scale * 100} ${194 - scale * 200}) scale(${scale})`}>
+          {tile}
+          <g className="plush-charm">
+            <Accessory style={style} charm={charm} anchor={anchor} portraitTile={tile}/>
+          </g>
+        </g>
+        {badge !== null && <Tile sheet="charms" cell={badge} x={2} y={4} size={42}/>}
+      </>}
     </svg>
   )
 }
