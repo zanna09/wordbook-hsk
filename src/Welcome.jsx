@@ -1,15 +1,25 @@
 import { useState } from 'react'
-import { CHOICES } from './days.js'
-import { scopes, wordsIn } from './words.js'
+import { CHOICES, readMemo } from './days.js'
+import { MEMORIZED, readList } from './lists.js'
+import { scope, scopes, wordsIn } from './words.js'
 
-// 블록(컴포넌트): 처음 온 사람에게만 보이는 첫 화면. 급수와 하루 개수를 한 번에 고르고 시작을 누른다
-// 스티커(props): onStart 는 고른 급수와 하루 개수로 단어장을 여는 일
-function Welcome({ onStart }) {
-  // 스위치(useState) 두 개: 고른 급수와 하루 개수. 처음에는 맨 앞의 것이 골라져 있다
-  const [level, setLevel] = useState(Object.keys(scopes)[0])
-  const [count, setCount] = useState(CHOICES[0])
+// 블록(컴포넌트): 맨 처음 화면. 급수와 하루 개수를 한 번에 고르고 시작을 누른다
+// 쓰던 사람이 홈 버튼으로 오면 지금 급수와 개수가 골라져 있어서, 누르면 그대로 이어진다
+// 스티커(props): isNew 는 처음 온 사람인지, onStart 는 고른 급수와 하루 개수로 단어장을 여는 일
+function Welcome({ isNew, onStart }) {
+  // 스위치(useState) 두 개: 고른 급수와, 직접 고른 하루 개수(아직 안 골랐으면 null)
+  const [level, setLevel] = useState(isNew ? Object.keys(scopes)[0] : scope)
+  const [picked, setPicked] = useState(null)
 
-  const total = wordsIn(level).length
+  // 그 급수를 하던 중이면 전에 고른 개수에서 시작한다. 직접 적은 개수(예: 15개)도 버튼으로 보여 준다
+  const memo = isNew ? null : readMemo(level)
+  const before = memo?.counts.at(-1) ?? CHOICES[0]
+  const count = picked ?? before
+  const choices = [...new Set([...CHOICES, before])].sort((a, b) => a - b)
+
+  // 아직 못 외운 단어로 며칠이 걸리는지 센다
+  const known = new Set(readList(MEMORIZED))
+  const left = wordsIn(level).filter((item) => !known.has(item.word)).length
 
   return (
     <main className="wordbook quiz-screen welcome">
@@ -19,7 +29,15 @@ function Welcome({ onStart }) {
       <h2 id="welcome-level">몇 급을 공부할까요?</h2>
       <div className="welcome-picks" role="group" aria-labelledby="welcome-level">
         {Object.entries(scopes).map(([name, { label }]) => (
-          <button key={name} type="button" aria-pressed={name === level} onClick={() => setLevel(name)}>
+          <button
+            key={name}
+            type="button"
+            aria-pressed={name === level}
+            onClick={() => {
+              setLevel(name)
+              if (!isNew) setPicked(null) // 급수마다 하던 개수가 다르다
+            }}
+          >
             <strong>{label}</strong>
             <span>{wordsIn(name).length.toLocaleString('ko-KR')}개</span>
           </button>
@@ -28,16 +46,16 @@ function Welcome({ onStart }) {
 
       <h2 id="welcome-count">하루에 몇 개 외울까요?</h2>
       <div className="welcome-picks is-counts" role="group" aria-labelledby="welcome-count">
-        {CHOICES.map((choice) => (
-          <button key={choice} type="button" aria-pressed={choice === count} onClick={() => setCount(choice)}>
+        {choices.map((choice) => (
+          <button key={choice} type="button" aria-pressed={choice === count} onClick={() => setPicked(choice)}>
             <strong>{choice}개</strong>
-            <span>{Math.ceil(total / choice)}일 완성</span>
+            <span>{left > 0 ? `${Math.ceil(left / choice)}일 완성` : '완주'}</span>
           </button>
         ))}
       </div>
 
       <button type="button" className="welcome-start" onClick={() => onStart(level, count)}>
-        시작
+        {memo ? '이어서 하기' : '시작'}
       </button>
     </main>
   )

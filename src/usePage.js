@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 
+// 맨 처음 화면의 주소. 이 주소일 때는 단어장 대신 급수를 고르는 화면이 나온다
+export const HOME = '#home'
+
 // 화면 이름: 오늘의 단어, 오답노트, 한 단어씩 외우기, 시험
 // 주소 끝에 #wrong 처럼 붙는다. # 뒤는 서버로 가지 않아서, 깃허브에 올려도 새로고침이 된다
 const PAGES = ['day', 'library', 'wrong', 'study', 'quiz']

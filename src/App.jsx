@@ -30,7 +30,7 @@ import LongList from './LongList.jsx'
 import { eligible, shuffle } from './quiz.js'
 import { applyRecord, isFirstVisit } from './record.js'
 import { REVIEW_SIZE, dueWords, readReview, saveReview, schedule } from './review.js'
-import { usePage } from './usePage.js'
+import { HOME, usePage } from './usePage.js'
 import {
   addWord,
   allWords,
@@ -553,19 +553,33 @@ function Wordbook({ isGift, onGift }) {
 }
 
 // 맨 처음 온 사람에게는 급수와 하루 개수를 고르는 화면을, 기록이 있는 사람에게는 쓰던 단어장을 바로 보여 준다
+// 쓰던 사람도 홈 버튼을 누르면 처음 화면을 볼 수 있다
 function App() {
   const [isNew, setIsNew] = useState(isFirstVisit)
+  const [isHome, setIsHome] = useState(window.location.hash === HOME)
   const [isGift, setIsGift] = useState(false) // 방금 시작해서, 선물 뽑기를 열 차례인지
 
-  if (!isNew) return <Wordbook isGift={isGift} onGift={() => setIsGift(false)} />
+  // 홈 버튼이나 뒤로 가기로 주소가 바뀌면 화면도 따라간다
+  useEffect(() => {
+    const followAddress = () => setIsHome(window.location.hash === HOME)
+    window.addEventListener('hashchange', followAddress)
+    return () => window.removeEventListener('hashchange', followAddress)
+  }, [])
+
+  if (!isNew && !isHome) return <Wordbook isGift={isGift} onGift={() => setIsGift(false)} />
   return (
     <Welcome
+      isNew={isNew}
       onStart={(name, count) => {
         selectScope(name)
-        chooseCount(count)
-        giveFirstCoin()
-        setIsGift(true)
-        setIsNew(false)
+        chooseCount(count) // 개수가 그대로면 진도도 그대로다
+        if (isNew) {
+          giveFirstCoin()
+          setIsGift(true)
+          setIsNew(false)
+        }
+        if (isHome) window.location.hash = 'day'
+        setIsHome(false)
         window.scrollTo(0, 0)
       }}
     />
