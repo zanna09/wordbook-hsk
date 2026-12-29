@@ -29,16 +29,25 @@ function portrait(index, kind, grade) {
   return portraits.get(kind)
 }
 
+// 옆 칸으로 조금 넘어간 그림이 있는 줄은 자르는 자리를 따로 적는다(시트 이름 + 줄 번호)
+const CUTS = {
+  friends3: [0,314,627,914,1254], // 햄스터와 물범 사이
+  dreams3: [0,314,616,940,1254], // 달빛 뭉치와 전설 토끼 사이
+}
+
 // 각 그림의 가장자리가 이웃 칸에 걸리지 않도록 원본 픽셀 경계로 표시한다.
 function Tile({ sheet, cell, x = 0, y = 0, size = 200 }) {
   const col = cell % 4
   const row = Math.floor(cell / 4)
   const rows = sheet === 'dreams' ? [0,309,610,922,1254] : [0,313,627,939,1254]
-  const cols = [0,314,627,940,1254]
+  const cols = CUTS[sheet + row] ?? [0,314,627,940,1254]
+  const width = cols[col+1] - cols[col]
+  const height = rows[row+1] - rows[row]
+  const fit = size / Math.max(width, height) // 원래 비율 그대로, size 안에 꽉 차게
   return (
-    <svg x={x} y={y} width={size} height={size} overflow="hidden"
-      viewBox={[cols[col], rows[row], cols[col+1]-cols[col], rows[row+1]-rows[row]].join(' ')}
-      preserveAspectRatio="none">
+    <svg x={x + (size - width * fit) / 2} y={y + (size - height * fit) / 2}
+      width={width * fit} height={height * fit} overflow="hidden"
+      viewBox={[cols[col], rows[row], width, height].join(' ')}>
       <image href={import.meta.env.BASE_URL + 'plush/' + sheet + '.png'} width="1254" height="1254"/>
     </svg>
   )

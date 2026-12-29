@@ -26,6 +26,14 @@ export const WISH = 'hsk-toy-wish'
 export const COST = 10
 export const REWARDS = 'hsk-gacha-rewards-v3'
 
+// 처음 온 사람에게 선물로 1코인을 준다. 한 번만 준다
+// 외워서 번 코인과 따로 적어 두어서, 선물로 뽑아도 다음에 벌 코인이 줄지 않는다
+export function giveFirstCoin() {
+  const [saved] = readList(REWARDS)
+  if (saved?.gift) return
+  saveList(REWARDS, [{ reviews: 0, daily: 0, ...saved, coins: (saved?.coins ?? 0) + 1, gift: 1 }])
+}
+
 // 새 단어와 복습은 따로 10개씩 세고, 하루 목표는 날짜당 한 번만 지급한다.
 export function progress(known, pool, dueWord, goalDate) {
   const seen = new Set(readList(EARNED))
@@ -38,10 +46,11 @@ export function progress(known, pool, dueWord, goalDate) {
   const reviews = (saved?.reviews ?? 0) + Number(Boolean(reviewed))
   const daily = (saved?.daily ?? 0) + Number(Boolean(goalDate && goalDate !== saved?.date))
   const completed = pool.length > 0 && pool.every(item => seen.has(item.word))
-  const base = Math.floor(seen.size / COST) + Math.floor(reviews / COST) + daily
+  const gift = saved?.gift ?? 0
+  const base = Math.floor(seen.size / COST) + Math.floor(reviews / COST) + daily + gift
   // 마지막 한 번은 완주 때 지급하고, 범위를 바꿔도 이미 얻은 코인은 유지한다.
   const coins = Math.min(toys.length, Math.max(previous, completed ? toys.length : Math.min(base, toys.length - 1)))
-  saveList(REWARDS, [{ coins, reviews, daily, date: goalDate || saved?.date }])
+  saveList(REWARDS, [{ coins, reviews, daily, gift, date: goalDate || saved?.date }])
   saveList(EARNED, [...seen])
   return coins * COST + (coins >= toys.length - 1 ? 0 : seen.size % COST)
 }

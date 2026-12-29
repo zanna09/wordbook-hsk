@@ -1,4 +1,4 @@
-import { coinCount, progress, EARNED, SHELF, PIN, DISPLAY, CREDIT, REWARDS, WISH } from './toys.js'
+import { coinCount, giveFirstCoin, progress, EARNED, SHELF, PIN, DISPLAY, CREDIT, REWARDS, WISH } from './toys.js'
 import { reward } from './feedback.js'
 import { useEffect, useState } from 'react'
 import AskBox from './AskBox.jsx'
@@ -55,7 +55,8 @@ import { findWords } from './search.js'
 import { Compare, Library, Insights } from './Library.jsx'
 
 // 단어장: 그날의 단어를 하나씩 꺼내 줄로 만들고, 스티커(props)를 붙인다
-function Wordbook() {
+// 스티커(props): isGift 는 처음 온 사람이라 선물 뽑기부터 열지, onGift 는 선물 뽑기를 열었다고 알리는 일
+function Wordbook({ isGift, onGift }) {
   // 스위치(useState) 여섯 개: counts 는 날마다 몇 개였는지 적은 목록, day 는 지금 보고 있는 날,
   // canListen 은 중국어 목소리가 있어서 들을 수 있는지, memorized 는 외운 단어 목록,
   // wrong 은 시험에서 틀린 단어 목록, session 은 마지막으로 시작한 외우기나 시험(아직 없으면 null)
@@ -80,6 +81,7 @@ function Wordbook() {
   const [counts, setCounts] = useState(checkToday)
   const today = counts.length // 목록의 길이가 곧 며칠째인지다
   const [day, setDay] = useState(today)
+  const [coinSpot, setCoinSpot] = useState(null) // 제목 옆에서 코인이 놓일 자리
   const [canListen, setCanListen] = useState(() => findVoice() !== null)
   const [memorized, setMemorized] = useState(() => readList(MEMORIZED))
   const [earned, setEarned] = useState(() => progress(memorized, words))
@@ -406,7 +408,7 @@ function Wordbook() {
 
   return (
     <>
-      {/* 제목과 남은 날은 어느 화면에서나 맨 위에 있다. 가끔 쓰는 설정은 물음표 안에 있다 */}
+      {/* 제목과 코인은 어느 화면에서나 맨 위에 있다. 가끔 쓰는 설정은 물음표 안에 있다 */}
       <header className="site-top">
         <h1>{title}</h1>
         <Guide>
@@ -426,15 +428,12 @@ function Wordbook() {
             onReset={resetAll}
           />
         </Guide>
-        <Goal counts={counts} memorized={memorized} />
+        <span className="coin-spot" ref={setCoinSpot} />
       </header>
 
       <Menu view={view} noteCount={note.length} onToday={() => setDay(today)} />
 
       <main className="wordbook">
-        {isToday && <Overview key={earned} earned={earned} done={done.length} total={lists.day.length} dates={dates} />}
-        {isToday && <Insights dates={dates} review={review} memorized={activeKnown.map(item => item.word)} due={due.length}
-          onReview={() => start('study', pickReviews(), 'today')} />}
         {view === 'library' && <Library query={query} setQuery={setQuery} level={level} setLevel={setLevel}
           saved={saved} setSaved={setSaved} isEditing={isEditing} setIsEditing={setIsEditing}
           count={lists.library.length} />}
@@ -454,7 +453,9 @@ function Wordbook() {
                 setSavingDay(null) // 날을 넘기면 물어보던 칸은 닫는다
               }}
               onSave={isAhead && !isSaving ? () => setSavingDay(day) : null}
-            />
+            >
+              <Goal counts={counts} memorized={memorized} />
+            </DayNav>
           )}
 
           {isSaving && (
@@ -496,7 +497,8 @@ function Wordbook() {
           )}
         </div>
 
-        {view === 'day' && !isToday && <ProgressLine done={done.length} total={lists.day.length} />}
+        {/* 단어가 먼저 보이도록, 목록 위에는 외운 만큼 차는 선만 둔다 */}
+        {view === 'day' && <ProgressLine done={done.length} total={lists.day.length} />}
 
         {view !== 'library' && lists[view].length === 0 && <p className="empty">비어 있습니다</p>}
 
@@ -526,6 +528,12 @@ function Wordbook() {
           )}</LongList>
         </section>
 
+        {/* 인형과 학습 기록은 단어 아래에. 제목 옆의 코인은 어느 화면에서나 가챠를 연다 */}
+        <Overview key={earned} earned={earned} dates={dates} coinSpot={coinSpot} hasPanel={isToday}
+          isGift={isGift} onGift={onGift} />
+        {isToday && <Insights dates={dates} review={review} memorized={activeKnown.map(item => item.word)} due={due.length}
+          onReview={() => start('study', pickReviews(), 'today')} />}
+
         {/* 잘못 지웠을 때: 마지막에 지운 단어부터 하나씩 되돌린다. 목록을 내려도 화면 아래에 붙어 있다 */}
         {view === 'library' && isEditing && removed.length > 0 && (
           <div className="undo">
@@ -547,13 +555,16 @@ function Wordbook() {
 // 맨 처음 온 사람에게는 급수와 하루 개수를 고르는 화면을, 기록이 있는 사람에게는 쓰던 단어장을 바로 보여 준다
 function App() {
   const [isNew, setIsNew] = useState(isFirstVisit)
+  const [isGift, setIsGift] = useState(false) // 방금 시작해서, 선물 뽑기를 열 차례인지
 
-  if (!isNew) return <Wordbook />
+  if (!isNew) return <Wordbook isGift={isGift} onGift={() => setIsGift(false)} />
   return (
     <Welcome
       onStart={(name, count) => {
         selectScope(name)
         chooseCount(count)
+        giveFirstCoin()
+        setIsGift(true)
         setIsNew(false)
         window.scrollTo(0, 0)
       }}

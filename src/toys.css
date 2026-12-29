@@ -48,7 +48,19 @@
   background: radial-gradient(ellipse closest-side,var(--open),transparent);
 }
 .toy-stage .plush { height: min(26svh,12rem); }
-.toy-stage small { color: var(--brass); }
+.toy-stage small { font-size: .875rem; color: var(--label); }
+.gift-note {
+  display: grid;
+  gap: .5rem;
+  margin: .7rem 0 .3rem;
+  padding: .9rem .8rem;
+  border-radius: 1rem;
+  background: var(--open);
+  word-break: keep-all;
+}
+.gift-note b { font-size: 1.1rem; line-height: 1.5; text-wrap: balance; }
+.gift-note span { font-size: .95rem; }
+.gift-note .gold-coin { width: 1.2rem; height: 1.2rem; font-size: .7rem; font-style: normal; }
 .toy-box .draw { width: 100%; margin-block: .4rem; }
 .toy-box p { font-size: .86rem; color: var(--label); word-break: keep-all; }
 .toy-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: .4rem; }

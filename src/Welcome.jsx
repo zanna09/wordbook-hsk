@@ -14,7 +14,7 @@ function Welcome({ onStart }) {
   return (
     <main className="wordbook quiz-screen welcome">
       <img src={import.meta.env.BASE_URL + 'plush/hello.png'} alt="" width="720" height="239" />
-      <h1>단어를 외우고 인형을 뽑아봐요</h1>
+      <h1>단어 외우고 인형 뽑자!</h1>
 
       <h2 id="welcome-level">몇 급을 공부할까요?</h2>
       <div className="welcome-picks" role="group" aria-labelledby="welcome-level">
