@@ -183,7 +183,10 @@
   }
 }
 
-.gacha-scene { position: relative; height: 246px; display: grid; place-items: center; }
+/* 기계는 화면이 높을수록 크게. 돌리기 버튼까지는 한눈에 보이게 한다 */
+.gacha-scene { position: relative; height: 246px; display: grid; place-items: center; zoom: 1.5; }
+@media (max-height: 700px), (max-width: 23rem) { .gacha-scene { zoom: 1.25; } }
+@media (max-height: 630px) { .gacha-scene { zoom: .95; } }
 .gacha-cabinet {
   width: 186px;
   border-radius: 29px 29px 17px 17px;
@@ -402,8 +405,6 @@
 .toy-scene i:nth-child(5) { top: 38%; right: 6%; font-size: .85rem; }
 .toy-scene i:nth-child(6) { top: 66%; right: 15%; transform: rotate(17deg); }
 @media (max-height: 760px) {
-  .gacha-scene { height: 198px; }
-  .gacha-cabinet { scale: .8; margin-block: -22px; }
   .toy-box { padding: .75rem; }
 }
 .my-toys .toy-goal { display: block; font-size: .75rem; color: var(--brass); }

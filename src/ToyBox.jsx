@@ -113,7 +113,6 @@ export default function ToyBox({ earned, streak, coinSpot, hasPanel, isGift, onG
   const remaining = toys.length - coinCount(earned)
   const hint = remaining === 0 ? '남은 인형을 모두 뽑을 수 있어요!' :
     remaining === 1 ? '완주하면 마지막 1코인!' : '새 단어 ' + untilNext + '개 더 외우면 +1코인'
-  const status = full ? '인형 도감 완성!' : '보유 코인 ' + balance + '개 · ' + hint
 
   const collected = new Set(owned)
   if (opening) results.forEach(id => collected.delete(id))
@@ -242,8 +241,10 @@ export default function ToyBox({ earned, streak, coinSpot, hasPanel, isGift, onG
             '찜하면 이 시리즈 5회 안에 확정! 변경하면 횟수가 초기화돼요.'}</small>
         </> : machine ? <>
           <Gacha opening={opening} canPick={balance >= 1 && available >= 1} onPick={() => pick(1)} />
-          <strong>{opening ? '어떤 친구가 나올까요?' : gift ? '첫 인형은 선물이에요' : balance ? '1코인으로 한 번 뽑아요' : '코인을 모아 인형을 뽑아요'}</strong>
-          {!gift && <small>{target < 0 ? '전체 시리즈에서 무작위' : albums[target].name + ' 시리즈에서만 뽑아요'}</small>}
+          {gift && <strong>{opening ? '어떤 친구가 나올까요?' : '첫 인형은 선물이에요'}</strong>}
+          {/* 버튼을 누를 수 없는 까닭만 알려 준다 */}
+          {!gift && !opening && balance === 0 && <strong>코인을 모아 인형을 뽑아요</strong>}
+          {!gift && target >= 0 && <small>{albums[target].name} 시리즈에서만 뽑아요</small>}
         </> : results.length === 10 ? <>
           <strong>{wonWish ? '♥ 찜한 친구 포함! ' : ''}새 인형 10개를 뽑았어요!</strong>
           <div className="batch-results">
@@ -259,7 +260,7 @@ export default function ToyBox({ earned, streak, coinSpot, hasPanel, isGift, onG
           <strong>{current === undefined ? (mine ? '아직 모은 인형이 없어요' : '첫 인형은 누가 나올까요?') :
             (fresh === current ? (wonWish ? '♥ 찜한 친구가 왔어요!　' : '새 친구!　') : '대표 인형　') + toys[current][0] + ' · ' + toys[current][5]}</strong>
         </>}
-        {!gift && <small>{status}</small>}
+        {full && <small>인형 도감 완성!</small>}
         {/* 선물을 뽑고 나면, 이제 무엇을 하면 되는지 알려 준다 */}
         {gift && fresh !== null && !opening && <div className="gift-note">
           <b>단어 외우고 코인 모아서<br />다음 친구도 데려오자!</b>
@@ -280,7 +281,7 @@ export default function ToyBox({ earned, streak, coinSpot, hasPanel, isGift, onG
             disabled={opening || balance < count || available < count}
             onClick={() => pick(count)}>
             {opening && results.length === count ? '돌리는 중…' : count + '회 돌리기'}
-            <span>{count}코인</span>
+            <span>{count === 1 ? `보유 코인 ${balance}개` : `${count}코인`}</span>
           </button>)}
         </div>
         {!opening && available < 10 && <p>{target < 0 ? '남은 인형이 10개 미만이라 1회씩 뽑을 수 있어요.' :
