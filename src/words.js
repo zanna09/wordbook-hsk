@@ -1,3 +1,4 @@
+import { sixth } from './sixth.js'
 import { foundation } from './foundation.js'
 import { expanded } from './expanded.js'
 
@@ -367,16 +368,26 @@ const fifth = [
   ...expanded,
 ]
 
-// 5급과 기초 어휘를 번갈아 보여 주되 각 범위의 순서는 고정한다.
-const combined = fifth.flatMap((item, i) => foundation[i] ? [item, foundation[i]] : [item])
 export const scopeKey = 'hsk5-include-lower'
-export function readScope() {
-  try { return localStorage.getItem(scopeKey) === 'true' } catch { return false }
+export const scopes = {
+  basic: { label: '1~3급', items: foundation.filter(item => item.level <= 3) },
+  fourth: { label: '4급', items: foundation.filter(item => item.level === 4) },
+  fifth: { label: '5급', items: fifth },
+  sixth: { label: '6급', items: sixth },
 }
-export let includeLower = readScope()
-export let words = includeLower ? combined : fifth
+
+// 이전 혼합 설정은 해당 범위의 가장 높은 급수로 연다.
+function scopeName(value) {
+  if (value === 'all') return 'sixth'
+  return Object.hasOwn(scopes, value) ? value : 'fifth'
+}
+export function readScope() {
+  try { return scopeName(localStorage.getItem(scopeKey)) } catch { return 'fifth' }
+}
+export let scope = readScope()
+export let words = scopes[scope].items
 export function selectScope(value) {
-  includeLower = value
-  words = value ? combined : fifth
-  try { localStorage.setItem(scopeKey, String(value)) } catch { /* 현재 창에서만 적용 */ }
+  scope = scopeName(value)
+  words = scopes[scope].items
+  try { localStorage.setItem(scopeKey, scope) } catch { /* 현재 창에서만 적용 */ }
 }

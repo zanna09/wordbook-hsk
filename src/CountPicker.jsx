@@ -1,25 +1,42 @@
-import { CHOICES } from './days.js'
+import { useState } from 'react'
+import { CHOICES, validCount } from './days.js'
+import { words } from './words.js'
 
-// 블록(컴포넌트): 하루에 외울 개수를 고르는 줄
-// 스티커(props): count 는 지금 고른 개수, onPick 은 개수를 바꾸는 일
-function CountPicker({ count, onPick }) {
+export default function CountPicker({ count, onPick }) {
+  const [draft, setDraft] = useState(String(count))
+  const value = Number(draft)
+  const valid = /^\d+$/.test(draft) && validCount(value)
+
+  function apply(next) {
+    setDraft(String(next))
+    onPick(next)
+  }
+
   return (
-    <div className="setting">
-      <span>하루</span>
-      <div className="count-picker" role="group" aria-label="하루에 외울 개수">
-        {CHOICES.map((choice) => (
-          <button
-            key={choice}
-            type="button"
-            aria-pressed={choice === count}
-            onClick={() => onPick(choice)}
-          >
-            {choice}개
-          </button>
-        ))}
+    <div className="setting daily-setting">
+      <span>하루 목표</span>
+      <div>
+        <div className="count-picker" role="group" aria-label="목표 빠른 선택">
+          {CHOICES.map(choice => (
+            <button key={choice} type="button" aria-pressed={choice === count}
+              onClick={() => apply(choice)}>{choice}개</button>
+          ))}
+        </div>
+        <form className="custom-count" onSubmit={event => {
+          event.preventDefault()
+          if (valid) apply(value)
+        }}>
+          <input aria-label="하루에 외울 개수" aria-describedby="goal-info"
+            inputMode="numeric" value={draft} aria-invalid={!valid}
+            onChange={event => setDraft(event.target.value)} />
+          <span>개</span>
+          <button className="line-button main-button" disabled={!valid || value === count}>적용</button>
+        </form>
+        <small id="goal-info" role="status">
+          {valid ? `현재 하루 ${count}개 · 오늘부터 적용돼요` :
+            `1~${words.length.toLocaleString('ko-KR')} 사이의 정수를 입력하세요.`}
+        </small>
       </div>
     </div>
   )
 }
-
-export default CountPicker

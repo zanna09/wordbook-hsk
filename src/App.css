@@ -92,14 +92,13 @@
   color: var(--label);
 }
 
-/* 물음표는 작게 보이지만, 누르는 자리는 44px 로 넉넉하다 */
-.guide-button {
-  grid-area: help;
+/* 물음표와 X 는 작게 보이지만, 누르는 자리는 44px 로 넉넉하다 */
+.guide-button,
+.guide-close {
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  margin: -0.25rem -0.5rem;
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -110,19 +109,41 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.guide-button {
+  grid-area: help;
+  margin: -0.25rem -0.5rem;
+}
+
+.guide-close {
+  margin-right: -0.625rem; /* X 그림의 끝을 아래 칸의 오른쪽 끝과 맞춘다 */
+}
+
 .guide-button:hover,
-.guide-button[aria-expanded='true'] {
+.guide-button[aria-expanded='true'],
+.guide-close:hover {
   color: var(--paper);
 }
 
 /* 물음표를 누르면 제목 아래에 펼쳐지는 설정과 사용법 */
 .guide {
   grid-area: guide;
-  display: grid;
+  display: flex; /* grid 로 두면 X 가 화면 위에 붙어 있지 못한다 */
+  flex-direction: column;
   gap: 0.75rem;
   margin-top: 1rem;
-  padding-top: 1rem;
+  padding: 0.25rem 1rem 1rem;
   border-top: 1px solid var(--line);
+}
+
+/* X 가 있는 줄. 사용법을 아래로 내려도 화면 위에 붙어 있다 */
+.guide-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -0.5rem;
+  background: var(--light);
 }
 
 /* 물어보는 칸은 누른 버튼 바로 아래에 (사용법 밑으로 밀리지 않게) */
@@ -194,21 +215,34 @@
 }
 
 /* ---------- 하루 개수 고르기 ---------- */
-/* 버튼 두 개를 한 덩어리처럼 붙인다 */
-.count-picker {
+.count-picker, .custom-count {
   display: flex;
+  gap: .4rem;
+  align-items: center;
+  max-width: 18rem;
 }
-
-.count-picker button:first-child {
-  border-radius: 4px 0 0 4px;
+.custom-count { margin-block: .5rem .25rem; }
+.custom-count input {
+  min-width: 0;
+  width: 5rem;
+  flex: 1;
+  min-height: 2.75rem;
+  border: 1px solid var(--rim);
+  border-radius: 1rem;
+  color: var(--paper);
+  background: var(--blank);
+  font: 1rem var(--sans);
+  text-align: center;
 }
-
-.count-picker button:last-child {
-  margin-left: -1px; /* 가운데 선이 두 겹이 되지 않게 */
-  border-radius: 0 4px 4px 0;
+.daily-setting .count-picker button {
+  flex: 1;
+  padding: 0 .25rem;
+  border-radius: 1rem;
 }
+.daily-setting .custom-count button { padding-inline: .9rem; }
+.daily-setting small { color: var(--label); word-break: keep-all; }
+.custom-count:has([aria-invalid=true]) + small { color: var(--brass); }
 
-/* 고른 개수와 가장 중요한 버튼은 짙은 초록으로 찬다. 갈색은 "외웠다"는 뜻이라 여기에는 쓰지 않는다 */
 .line-button.main-button,
 .count-picker button[aria-pressed='true'] {
   border-color: var(--paper);
@@ -276,6 +310,7 @@
 
 .line-button:focus-visible,
 .guide-button:focus-visible,
+.guide-close:focus-visible,
 .choice:focus-visible,
 .count-picker button:focus-visible,
 .day-nav button:focus-visible {
@@ -502,6 +537,7 @@ button.quiet-button:hover {
 }
 
 .guide-button svg,
+.guide-close svg,
 .check svg,
 .listen svg,
 .day-arrow svg,

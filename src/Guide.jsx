@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 // 사용법. 줄을 더하거나 고치면 화면에도 그대로 나온다
 const GUIDE = [
-  { name: '단어 구성', text: 'HSK 2.0 5급 1,298개에 1~4급 1,193개를 섞을 수 있습니다. 빈칸 시험은 예문이 있는 5급 300개에서 출제합니다' },
-  { name: '가챠 코인', text: '처음 외운 단어 20개마다 코인 1개가 생겨요. 현재 범위를 모두 한 번씩 외운 뒤에는 복습일이 된 단어를 다시 맞혀도 쌓여요. 코인 1개로 인형을 한 번 뽑을 수 있어요. ‘가챠 열기’를 누르고 ‘1회 돌리기’ 또는 ‘10회 돌리기’를 선택하세요. 10회는 코인 10개로 서로 다른 인형 10개를 한 번에 뽑아요' },
+  { name: '단어 구성', text: 'HSK 2.0 단어를 1~3급, 4급, 5급, 6급으로 나눠 공부할 수 있어요. 빈칸 시험은 예문이 있는 5급 300개에서 출제합니다' },
+  { name: '가챠 코인', text: '새 단어 10개와 복습일이 된 단어 정답 10개마다 각각 1코인, 오늘 목표를 달성하면 하루 한 번 1코인을 받아요. 마지막 코인은 완주 보상이에요. 현재 범위를 모두 한 번씩 외우면 남은 인형을 전부 뽑는 데 부족한 만큼 지급해요. 코인 1개로 인형을 한 번 뽑을 수 있어요. ‘가챠 열기’를 누르고 ‘1회 돌리기’ 또는 ‘10회 돌리기’를 선택하세요. 10회는 코인 10개로 서로 다른 인형 10개를 한 번에 뽑아요' },
   { name: '화면', text: '메뉴 오른쪽 달이나 해를 누르면 밝기가 바뀝니다' },
   { name: '뜻 보기', text: '뜻을 떠올린 뒤 눌러서 확인합니다' },
   { name: '네모 칸', text: '외운 단어를 표시합니다' },
@@ -15,15 +15,25 @@ const GUIDE = [
   { name: '키보드', text: '스페이스 열어 보기, ← → 단어 넘기기, 1 한 번 더, 2 암기 완료' },
 ]
 
-// 블록(컴포넌트): 제목 옆의 작은 물음표. 누르면 설정과 사용법이 펼쳐지고, 다시 누르면 접힌다
+// 블록(컴포넌트): 제목 옆의 작은 물음표. 누르면 설정과 사용법이 펼쳐지고, 다시 누르거나 X 를 누르면 접힌다
 // 스티커(props): children 은 사용법 위에 놓을 설정(하루 개수, 기록)
 function Guide({ children }) {
   // 스위치(useState): 펼쳐져 있으면 true, 숨으면 false
   const [isOpen, setIsOpen] = useState(false)
 
+  // 이름표(useRef): 물음표 버튼이 화면 어디에 있는지 가리킨다
+  const helpButton = useRef(null)
+
+  // X 를 누르면 접고, 물음표가 있는 맨 위로 돌아간다. 한참 내려가서 닫아도 길을 잃지 않는다
+  function close() {
+    helpButton.current.focus()
+    setIsOpen(false)
+  }
+
   return (
     <>
       <button
+        ref={helpButton}
         type="button"
         className="guide-button"
         aria-label="설정과 사용법"
@@ -38,6 +48,13 @@ function Guide({ children }) {
 
       {isOpen && (
         <div className="guide">
+          <div className="guide-top">
+            <button type="button" className="guide-close" aria-label="닫기" onClick={close}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
           {children}
           <dl>
             {GUIDE.map((item) => (

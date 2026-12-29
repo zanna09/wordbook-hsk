@@ -1,14 +1,24 @@
 import { MEMORIZED, readList } from './lists.js'
-import { words, includeLower } from './words.js'
+import { words, scope } from './words.js'
 
 // 하루에 외울 개수. 화면의 버튼으로 고른다. 맨 앞이 처음 값이다
-export const CHOICES = [10, 30]
+export const CHOICES = [10, 20, 30]
+export function validCount(value) {
+  return Number.isInteger(value) && value >= 1 && value <= words.length
+}
 
 // localStorage: 브라우저 안의 작은 메모장. 껐다 켜도 남는다
 export const MEMO_NAME = 'hsk5-wordbook'
 export const MIXED_MEMO = MEMO_NAME + '-mixed'
+export const memoKeys = {
+  basic: 'hsk1-3-wordbook', fourth: 'hsk4-wordbook',
+  fifth: MEMO_NAME, sixth: 'hsk6-wordbook',
+  // 예전 혼합 진도도 백업과 복원 대상에 남겨 둔다.
+  mixed: MIXED_MEMO,
+  all: 'hsk6-wordbook-mixed',
+}
 function memoKey() {
-  return includeLower ? MIXED_MEMO : MEMO_NAME
+  return memoKeys[scope]
 }
 
 // 날짜를 2026-01-05 같은 글자로 만든다. after 는 며칠 뒤인지(안 쓰면 오늘)
@@ -29,7 +39,7 @@ function readMemo() {
 
     // 개수를 고르는 버튼이 생기기 전의 메모에는 counts 가 없다. 그때는 모두 10개였다
     const counts = Array.from({ length: memo.day }, (_, i) =>
-      CHOICES.includes(memo.counts?.[i]) ? memo.counts[i] : CHOICES[0],
+      validCount(memo.counts?.[i]) ? memo.counts[i] : CHOICES[0],
     )
     return { date: memo.date, counts }
   } catch {
@@ -51,7 +61,7 @@ function saveMemo(counts, date) {
 export function checkToday(defaultCount = CHOICES[0]) {
   const date = dateText()
   const memo = readMemo()
-  let counts = [defaultCount]
+  let counts = [validCount(defaultCount) ? defaultCount : CHOICES[0]]
 
   if (memo) {
     counts = memo.counts
@@ -67,7 +77,9 @@ export function checkToday(defaultCount = CHOICES[0]) {
 
 // 오늘 외울 개수를 바꾼다. 지난 날은 그대로 두고, 내일은 오늘 끝난 곳에서 이어진다
 export function chooseCount(count) {
-  const counts = [...checkToday().slice(0, -1), count]
+  const current = checkToday()
+  if (!validCount(count)) return current
+  const counts = [...current.slice(0, -1), count]
   saveMemo(counts, dateText())
   return counts
 }
@@ -81,7 +93,7 @@ export function jumpTo(day, counts) {
 
 // 1일째로 돌아간다. 하루에 몇 개인지는 그대로 둔다
 export function restart(counts) {
-  try { localStorage.removeItem(includeLower ? MEMO_NAME : MIXED_MEMO) } catch { /* 저장 불가 */ }
+  try { for (const key of Object.values(memoKeys)) localStorage.removeItem(key) } catch { /* 저장 불가 */ }
   const next = [counts.at(-1)]
   saveMemo(next, dateText())
   return next

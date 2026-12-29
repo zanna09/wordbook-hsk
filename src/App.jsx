@@ -1,4 +1,4 @@
-import { coinCount, progress, EARNED, SHELF, PIN, DISPLAY, CREDIT, WISH } from './toys.js'
+import { coinCount, progress, EARNED, SHELF, PIN, DISPLAY, CREDIT, REWARDS, WISH } from './toys.js'
 import { reward } from './feedback.js'
 import { useEffect, useState } from 'react'
 import AskBox from './AskBox.jsx'
@@ -29,7 +29,7 @@ import { eligible, shuffle } from './quiz.js'
 import { applyRecord } from './record.js'
 import { REVIEW_SIZE, dueWords, readReview, saveReview, schedule } from './review.js'
 import { usePage } from './usePage.js'
-import { includeLower, readScope, selectScope, words } from './words.js'
+import { scope, scopes, readScope, selectScope, words } from './words.js'
 import Overview from './Overview.jsx'
 import './App.css'
 import './journal.css'
@@ -59,8 +59,11 @@ function App() {
   const [memorized, setMemorized] = useState(() => readList(MEMORIZED))
   const [earned, setEarned] = useState(() => progress(memorized, words))
   const [bonus, setBonus] = useState(null)
-  function updateCoins(next, dueWord) {
-    const total = progress([...memorized, ...next], words, dueWord)
+  function updateCoins(next, dueWord, goalDay = today) {
+    const goal = wordsOf(goalDay, counts)
+    const reached = goal.some(item => !memorized.includes(item.word)) &&
+      goal.every(item => next.includes(item.word))
+    const total = progress([...memorized, ...next], words, dueWord, reached ? dateText() : null)
     const gain = coinCount(total) - coinCount(earned)
     if (gain > 0) setBonus({ gain })
     setEarned(total)
@@ -86,11 +89,14 @@ function App() {
   // page 는 주소에 적힌 화면(day 오늘의 단어, wrong 오답노트, study 외우기, quiz 시험),
   // view 는 그중에서 표에 보여 줄 목록
   const { page, goTo, swapTo } = usePage()
+  const title = `HSK ${scopes[scope].label} 단어장`
+  useEffect(() => { document.title = title }, [title])
   const view = ['library', 'wrong'].includes(page) ? page : 'day'
 
   // 하루 개수를 고르면: 오늘 단어가 그만큼으로 바뀌고, 오늘로 간다
-  function switchScope() {
-    selectScope(!includeLower)
+  function switchScope(value) {
+    selectScope(value)
+    setEarned(progress(memorized, words))
     const next = checkToday(counts.at(-1))
     setCounts(next)
     setDay(next.length)
@@ -100,6 +106,7 @@ function App() {
 
   function pickCount(count) {
     const next = chooseCount(count)
+    setSavingDay(null)
     setCounts(next)
     setDay(next.length)
   }
@@ -114,7 +121,7 @@ function App() {
     setSavingDay(null)
     setMemorized(next)
     saveList(MEMORIZED, next)
-    updateCoins(next)
+    updateCoins(next, null, day)
 
     // 새로 외운 것으로 친 단어도 내일부터 복습에 나온다
     const nextReview = added.reduce((all, word) => schedule(all, word, true), review)
@@ -124,7 +131,7 @@ function App() {
 
   // 리셋: 외움 체크와 오답노트, 복습할 날을 모두 지우고 1일째로 돌아간다
   function resetAll() {
-    for (const key of [EARNED, SHELF, PIN, DISPLAY, CREDIT, WISH]) saveList(key, [])
+    for (const key of [EARNED, SHELF, PIN, DISPLAY, CREDIT, REWARDS, WISH]) saveList(key, [])
     setEarned(progress([], words))
     setDates([])
     saveList(ACTIVITY, [])
@@ -359,17 +366,17 @@ function App() {
     <>
       {/* 제목과 남은 날은 어느 화면에서나 맨 위에 있다. 가끔 쓰는 설정은 물음표 안에 있다 */}
       <header className="site-top">
-        <h1>HSK 5급 단어장</h1>
+        <h1>{title}</h1>
         <Guide>
-          <div className="setting">
-            <span>범위</span>
-            <button className="scope-toggle" role="switch" aria-checked={includeLower}
-              aria-label="1~4급 단어 포함" onClick={switchScope}>
-              <span aria-hidden="true" /> 1~4급 단어 포함
-            </button>
-          </div>
-          <p className="scope-note">{includeLower ? '1~5급 혼합' : '5급만'} · {words.length.toLocaleString('ko-KR')}개 · 진도는 범위마다 따로, 암기 기록은 함께 저장됩니다</p>
-          <CountPicker count={counts.at(-1)} onPick={pickCount} />
+          <label className="setting">
+            <span>학습 범위</span>
+            <select className="scope-picker" value={scope} onChange={event => switchScope(event.target.value)}>
+              {Object.entries(scopes).map(([id, option]) =>
+                <option key={id} value={id}>{option.label}</option>)}
+            </select>
+          </label>
+          <p className="scope-note">{scopes[scope].label} · {words.length.toLocaleString('ko-KR')}개 · 진도는 범위마다 따로, 암기 기록은 함께 저장됩니다</p>
+          <CountPicker key={scope + counts.at(-1)} count={counts.at(-1)} onPick={pickCount} />
           <RecordTools
             memorizedCount={memorized.length}
             canReset={earned > 0 || today > 1 || memorized.length > 0 || wrong.length > 0}
@@ -388,7 +395,7 @@ function App() {
           onReview={() => start('study', pickReviews(), 'today')} />}
         {view === 'library' && <Library query={query} setQuery={setQuery} saved={saved}
           setSaved={setSaved} count={lists.library.length} />}
-        {view === 'library' && <Compare />}
+        {view === 'library' && scope === 'fifth' && <Compare />}
         {view === 'library' && !lists.library.length && <p className="empty">
           {saved && !favorites.length ? '별을 누른 단어가 여기에 모입니다' : '검색 결과가 없습니다'}
         </p>}
@@ -452,7 +459,7 @@ function App() {
         <section className="table" hidden={sortedWords.length === 0}>
           {sortedWords.map((item) => (
             <WordCard
-              key={`${view}-${day}-${item.word}`}
+              key={`${scope}-${view}-${day}-${item.word}`}
               word={item.word}
               pinyin={item.pinyin}
               meaning={item.meaning}

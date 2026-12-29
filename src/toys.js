@@ -23,19 +23,27 @@ export const toys = [
 
 export const CREDIT = 'hsk-coin-credit-v2'
 export const WISH = 'hsk-toy-wish'
-export const COST = 20
+export const COST = 10
+export const REWARDS = 'hsk-gacha-rewards-v3'
 
-// 기존 10개 단위로 받은 코인과 진행 중이던 나머지 단어를 보존한다.
-export function progress(known, pool, dueWord) {
+// 새 단어와 복습은 따로 10개씩 세고, 하루 목표는 날짜당 한 번만 지급한다.
+export function progress(known, pool, dueWord, goalDate) {
   const seen = new Set(readList(EARNED))
+  const reviewed = dueWord && seen.has(dueWord)
   known.forEach(word => seen.add(word))
-  const [saved] = readList(CREDIT)
-  let credit = Number.isSafeInteger(saved) && saved >= 0 ? saved :
-    10 * Math.floor(seen.size / 10) + (seen.size >= 1298 ? COST : 0)
-  if (dueWord && seen.has(dueWord) && pool.every(item => seen.has(item.word))) credit++
-  saveList(CREDIT, [credit])
+  const [saved] = readList(REWARDS)
+  const [legacy] = readList(CREDIT)
+  const oldCoins = Number.isSafeInteger(legacy) ? Math.floor((seen.size + legacy) / 20) : 0
+  const previous = saved?.coins ?? Math.max(oldCoins, new Set(readList(SHELF)).size)
+  const reviews = (saved?.reviews ?? 0) + Number(Boolean(reviewed))
+  const daily = (saved?.daily ?? 0) + Number(Boolean(goalDate && goalDate !== saved?.date))
+  const completed = pool.length > 0 && pool.every(item => seen.has(item.word))
+  const base = Math.floor(seen.size / COST) + Math.floor(reviews / COST) + daily
+  // 마지막 한 번은 완주 때 지급하고, 범위를 바꿔도 이미 얻은 코인은 유지한다.
+  const coins = Math.min(toys.length, Math.max(previous, completed ? toys.length : Math.min(base, toys.length - 1)))
+  saveList(REWARDS, [{ coins, reviews, daily, date: goalDate || saved?.date }])
   saveList(EARNED, [...seen])
-  return seen.size + credit
+  return coins * COST + (coins >= toys.length - 1 ? 0 : seen.size % COST)
 }
 
 export function wishLeft(owned, wish, start) {
@@ -111,7 +119,7 @@ for (const [name, , accent, , designs] of specials) {
 }
 
 export function coinCount(points) {
-  return Math.floor(points / COST)
+  return Math.min(toys.length, Math.floor(points / COST))
 }
 
 export const DISPLAY = 'hsk-toy-display'

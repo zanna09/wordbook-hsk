@@ -33,7 +33,7 @@ function QuizPick({ custom, canListen, dayName, dayWords, learned, untested, onP
       <div className="modes" role="group" aria-label="시험 유형">
         {Object.entries({mixed: '단어·뜻', pinyin: '병음', blank: '예문 빈칸', audio: '듣기'}).map(([key, label]) =>
           <button key={key} className="line-button" aria-pressed={mode === key}
-            disabled={key === 'audio' && !canListen} onClick={() => setMode(key)}>{label}</button>)}
+            disabled={(key === 'audio' && !canListen) || (key === 'blank' && !eligible(custom ? dayWords : learned, 'blank').length)} onClick={() => setMode(key)}>{label}</button>)}
       </div>
       {!canListen && <small>듣기 시험에는 기기의 중국어 음성이 필요합니다</small>}
       {mode === 'blank' && <small>예문이 있는 5급 300개에서만 출제합니다</small>}

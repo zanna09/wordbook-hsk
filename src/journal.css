@@ -335,44 +335,15 @@
   word-break: normal;
 }
 
-/* ---------- 1~4급 단어를 섞을지 고르는 스위치 ---------- */
-.scope-toggle {
-  display: flex;
-  align-items: center;
-  justify-self: start;
-  gap: 0.7rem;
+.scope-picker {
   min-height: 2.75rem;
-  padding: 0;
-  border: 0;
+  padding: 0 .8rem;
   font: inherit;
   color: var(--paper);
-  background: transparent;
-  cursor: pointer;
-}
-
-.scope-toggle > span {
-  width: 2.8rem;
-  height: 1.55rem;
-  padding: 0.2rem;
+  background: var(--blank);
+  border: 1px solid var(--rim);
   border-radius: 1rem;
-  background: var(--faded);
-}
-
-.scope-toggle > span::after {
-  content: '';
-  display: block;
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 50%;
-  background: var(--light);
-}
-
-.scope-toggle[aria-checked='true'] > span {
-  background: var(--paper);
-}
-
-.scope-toggle[aria-checked='true'] > span::after {
-  transform: translateX(1.25rem);
+  cursor: pointer;
 }
 
 /* ---------- 움직임: 0.3초 안팎 ---------- */
@@ -387,10 +358,6 @@
 
   .check[aria-pressed='true'] svg {
     animation: pop 0.35s ease-out;
-  }
-
-  .scope-toggle > span::after {
-    transition: transform 0.2s;
   }
 
   @keyframes arrive {

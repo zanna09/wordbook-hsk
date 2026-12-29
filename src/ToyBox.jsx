@@ -94,7 +94,10 @@ export default function ToyBox({ earned }) {
   const available = target < 0 ? toys.length - owned.length : albums[target].ids.filter(id => !owned.includes(id)).length
   const full = owned.length === toys.length
   const untilNext = COST - earned % COST
-  const status = full ? '인형 도감 완성!' : '보유 코인 ' + balance + '개 · ' + untilNext + '개 더 외우면 +1코인'
+  const remaining = toys.length - coinCount(earned)
+  const hint = remaining === 0 ? '남은 인형을 모두 뽑을 수 있어요!' :
+    remaining === 1 ? '완주하면 마지막 1코인!' : '새 단어 ' + untilNext + '개 더 외우면 +1코인'
+  const status = full ? '인형 도감 완성!' : '보유 코인 ' + balance + '개 · ' + hint
 
   const collected = new Set(owned)
   if (opening) results.forEach(id => collected.delete(id))
@@ -154,8 +157,8 @@ export default function ToyBox({ earned }) {
         가챠 코인 <strong>{balance}개</strong>
       </div>
       {!full && <>
-        <progress max={COST} value={earned % COST} aria-label="다음 코인까지 학습 진도"/>
-        <span>단어 <b>{untilNext}개</b> 더 외우면 +1코인</span>
+        {remaining > 1 && <progress max={COST} value={earned % COST} aria-label="다음 코인까지 학습 진도"/>}
+        <span>{hint}</span>
       </>}
     </div>
     <button className="my-toys" aria-haspopup="dialog" onClick={() => open(true)}>
@@ -285,7 +288,7 @@ export default function ToyBox({ earned }) {
       {!mine && fresh !== null && !opening && left === 0 &&
         <p className="album-win" role="status">✦ {album.name} 시리즈 완성! 내 인형함에서 전용 배경을 쓸 수 있어요.</p>}
       {mine ? owned.length > 0 && <p>최근에 만난 순서예요. 인형을 누르면 첫 화면의 대표 인형이 바뀌어요.</p> :
-        <p>처음 외운 단어 20개마다 1코인! 범위를 완주하면 복습일이 된 단어도 포함돼요. 돌리기를 누르면 바로 코인이 사용돼요.</p>}
+        <p>새 단어 10개, 복습 정답 10개마다 각각 1코인! 하루 목표 달성 시 1코인, 완주하면 남은 인형 수만큼 코인을 채워 드려요.</p>}
       {!mine && <p className="album-hint">물음표를 눌러 비밀 인형을 찜할 수 있어요. 이미 모은 인형은 다시 나오지 않아요.</p>}
       <div className="toy-grid">
         {visible.map(i => {

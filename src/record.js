@@ -1,11 +1,11 @@
-import { EARNED, SHELF, PIN, DISPLAY, CREDIT, WISH } from './toys.js'
+import { EARNED, SHELF, PIN, DISPLAY, CREDIT, REWARDS, WISH } from './toys.js'
 import { scopeKey } from './words.js'
-import { MIXED_MEMO, MEMO_NAME, dateText } from './days.js'
+import { memoKeys, MEMO_NAME, dateText } from './days.js'
 import { ACTIVITY, FAVORITES, MEMORIZED, ROUND, VIEW, WRONG } from './lists.js'
 import { REVIEW } from './review.js'
 
 // 이 단어장이 쓰는 메모장 전부
-const NAMES = [MEMO_NAME, MIXED_MEMO, scopeKey, MEMORIZED, WRONG, REVIEW, ROUND, VIEW, ACTIVITY, FAVORITES, EARNED, SHELF, PIN, DISPLAY, CREDIT, WISH]
+const NAMES = [...Object.values(memoKeys), scopeKey, MEMORIZED, WRONG, REVIEW, ROUND, VIEW, ACTIVITY, FAVORITES, EARNED, SHELF, PIN, DISPLAY, CREDIT, REWARDS, WISH]
 
 // 기록을 파일로 내려받는다. 다른 컴퓨터나 다른 주소에서 가져올 수 있다
 export function exportRecord() {
@@ -29,11 +29,11 @@ export function exportRecord() {
 export async function readRecord(file) {
   try {
     const { app, notes } = JSON.parse(await file.text())
-    const keys = [MEMO_NAME, MIXED_MEMO].filter(key => key in notes)
+    const keys = Object.values(memoKeys).filter(key => key in notes)
     if (!keys.length) return null
     for (const key of keys) {
       const { day } = JSON.parse(notes[key])
-      if (!Number.isInteger(day) || day < 1 || day > 3650) return null
+      if (!Number.isInteger(day) || day < 1 || day > 10000) return null
     }
     const isMine = app === MEMO_NAME
     return isMine ? notes : null
